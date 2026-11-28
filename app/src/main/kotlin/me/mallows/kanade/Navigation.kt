@@ -239,7 +239,9 @@ fun MainNavigation(
   }
 
   CompositionLocalProvider(
-    LocalRailInset provides railWidth,
+    // 動画の全画面では、中身の左の余白を、アニメーションなしで、すぐ0にする (映像の面が、切り替えの最中に大きさを変えると、前の大きさのまま残ることがある)。
+    // 縦のメニューだけが、映像の上を滑って出ていく
+    LocalRailInset provides (if (inVideoFullscreen) 0.dp else railWidth),
     LocalSnackbarHost provides snackbar,
     LocalBottomBarActive provides bottomBarActive,
     // 曲の一覧の「再生中」の印も、読み込み中に止まって見えないようボタンと同じ決め方にする
@@ -465,27 +467,27 @@ fun MainNavigation(
           Player -> null
           else -> NavItem.LIBRARY
         }
-        if (top != ScanFolders && !inVideoFullscreen) {
-          if (landscape) {
-            // 横向き: 画面の左に縦のメニュー。選択の操作バーと入れ替わるときは、左へ滑らせて出し入れする
-            AnimatedVisibility(
-              visible = !bottomBarActive.value,
-              modifier = Modifier.align(Alignment.CenterStart),
-              enter = slideInHorizontally(tween(SELECTION_BAR_MS)) { -it } + fadeIn(tween(SELECTION_BAR_MS)),
-              exit = slideOutHorizontally(tween(SELECTION_BAR_MS)) { -it } + fadeOut(tween(SELECTION_BAR_MS)),
-            ) {
-              AppNavRail(selected = navSelected, onSelect = ::navigate)
-            }
-          } else {
-            // 選択の操作バーと入れ替わるときは、下から滑らせて出し入れする (画面を移るときは今までどおりすぐ切り替える)
-            AnimatedVisibility(
-              visible = !bottomBarActive.value,
-              modifier = Modifier.align(Alignment.BottomCenter),
-              enter = slideInVertically(tween(SELECTION_BAR_MS)) { it } + fadeIn(tween(SELECTION_BAR_MS)),
-              exit = slideOutVertically(tween(SELECTION_BAR_MS)) { it } + fadeOut(tween(SELECTION_BAR_MS)),
-            ) {
-              AppNavBar(selected = navSelected, onSelect = ::navigate)
-            }
+        // 固定のメニュー。出し入れ (選択の操作バーとの入れ替え・動画の全画面・フォルダの選択画面) は、どれも同じ滑りで動かす。
+        // 条件で組み立てを変えず、visibleで出し入れする (組み立てごと消すと、アニメーションなしで、すぐ消えて、すぐ現れる)
+        if (landscape) {
+          // 横向き: 画面の左に縦のメニュー。左へ滑らせて出し入れする
+          AnimatedVisibility(
+            visible = showNavBar,
+            modifier = Modifier.align(Alignment.CenterStart),
+            enter = slideInHorizontally(tween(SELECTION_BAR_MS)) { -it } + fadeIn(tween(SELECTION_BAR_MS)),
+            exit = slideOutHorizontally(tween(SELECTION_BAR_MS)) { -it } + fadeOut(tween(SELECTION_BAR_MS)),
+          ) {
+            AppNavRail(selected = navSelected, onSelect = ::navigate)
+          }
+        } else {
+          // 縦向き: 画面の下に下のメニュー。下から滑らせて出し入れする
+          AnimatedVisibility(
+            visible = showNavBar,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(tween(SELECTION_BAR_MS)) { it } + fadeIn(tween(SELECTION_BAR_MS)),
+            exit = slideOutVertically(tween(SELECTION_BAR_MS)) { it } + fadeOut(tween(SELECTION_BAR_MS)),
+          ) {
+            AppNavBar(selected = navSelected, onSelect = ::navigate)
           }
         }
         pendingAdd?.let { tracks ->
