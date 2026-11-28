@@ -34,7 +34,7 @@ import me.mallows.kanade.ui.common.rememberFullSheetState
 @Composable
 fun SleepTimerSheet(active: Boolean, onSet: (minutes: Int, endOfTrack: Boolean) -> Unit, onDismiss: () -> Unit) {
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState()) {
-    Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
       Text(
         stringResource(R.string.sleep_title),
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -54,7 +54,7 @@ fun SleepTimerSheet(active: Boolean, onSet: (minutes: Int, endOfTrack: Boolean) 
 @Composable
 fun SpeedSheet(current: Float, onSet: (Float) -> Unit, onDismiss: () -> Unit) {
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState()) {
-    Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
       Text(
         stringResource(R.string.speed_title),
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),

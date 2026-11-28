@@ -1,5 +1,7 @@
 package me.mallows.kanade.ui.library
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,7 +39,7 @@ fun <S : SortOption<*>> SortSheet(
   val selected = options.firstOrNull { it.key == current?.key } ?: default
   val descending = current?.descending == true
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState()) {
-    Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
       Text(
         stringResource(R.string.sort_title_sheet),
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),

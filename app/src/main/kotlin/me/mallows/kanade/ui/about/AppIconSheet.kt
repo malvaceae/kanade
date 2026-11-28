@@ -1,5 +1,7 @@
 package me.mallows.kanade.ui.about
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -97,7 +99,7 @@ fun AppIconSheet(onChanged: () -> Unit, onDismiss: () -> Unit) {
   val current = remember { AppIcon.current(context) }
   var confirming by remember { mutableStateOf<AppIcon?>(null) }
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState()) {
-    Column(Modifier.navigationBarsPadding().padding(bottom = 24.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
       Text(
         stringResource(R.string.app_icon_title),
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
