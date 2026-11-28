@@ -191,9 +191,11 @@ fun MainNavigation(
   var landscapeVideoInline by rememberSaveable { mutableStateOf(false) }
   LaunchedEffect(landscape) { if (!landscape) landscapeVideoInline = false }
   val inVideoFullscreen = videoFullscreen || (top == Player && player.isVideo && landscape && !landscapeVideoInline)
-  val showNavBar = top != ScanFolders && !bottomBarActive.value && !inVideoFullscreen
+  // 縦向きは、選択の操作バーが、下のメニューと同じ場所に出るので、選択中は下のメニューを隠す。
+  // 横向きは、縦のメニューが左、操作バーが下で、場所がぶつからないので、選択中も縦のメニューを残す
+  val showNavBar = top != ScanFolders && !inVideoFullscreen && (landscape || !bottomBarActive.value)
   // 横向きでは、下のメニューの代わりに、画面の左に縦のメニューを出す。
-  // 縦のメニューは、出し入れ (選択のときに隠れる) に合わせて幅を動かし、画面の中身を右へ押し出す
+  // 縦のメニューは、出し入れ (動画の全画面・フォルダの選択画面) に合わせて幅を動かし、画面の中身を右へ押し出す
   val navBar = if (showNavBar && !landscape) AppNavBarHeight else 0.dp
   val railWidth by animateDpAsState(if (showNavBar && landscape) AppNavRailWidth else 0.dp, tween(SELECTION_BAR_MS), label = "railWidth")
   // 簡易プレイヤーは一覧の画面に出す。プレイヤー・EQ・ライセンス・フォルダの選択の画面には出さない
