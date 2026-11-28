@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -509,10 +510,16 @@ private fun SwipeableArtwork(
         val tracker = VelocityTracker()
         // アートワークは指と一緒に動くので、中での位置ではなく動かした量の合計で速さを測る
         var dragged = 0f
+        // 曲送りの動き (抜く → 切り替える → 入れる) の処理と、まだ切り替えていない曲送り。
+        // 続けてスワイプしたとき、前の動きが新しい指の動きと位置を奪い合わないよう、新しいスワイプが始まったら前の動きを止める
+        var slideJob: Job? = null
+        var pendingChange: (() -> Unit)? = null
         /** 今のアートワークを [direction] の側へ抜き、曲を切り替えて、反対側から新しいアートワークを入れる */
         suspend fun slide(direction: Float, change: () -> Unit) {
           val before = currentId
+          pendingChange = change
           offset.animateTo(direction * width, tween(160, easing = FastOutLinearInEasing))
+          pendingChange = null
           change()
           // 新しい曲の情報が届くまで少し待つ (届く前に入れると、古いアートワークが戻ってくる)
           withTimeoutOrNull(500) { snapshotFlow { currentId }.first { it != before } }
@@ -520,13 +527,23 @@ private fun SwipeableArtwork(
           offset.animateTo(0f, tween(240, easing = LinearOutSlowInEasing))
         }
         detectHorizontalDragGestures(
-          onDragStart = { tracker.resetTracking(); dragged = 0f },
+          onDragStart = {
+            tracker.resetTracking(); dragged = 0f
+            val running = slideJob
+            if (running != null && running.isActive) {
+              // 前の動きの途中で、次のスワイプが始まった。前の動きを止め、抜けきる前だったなら、その曲送りを取りこぼさず先に行う。
+              // 前の動きが残していたアートワークの位置は捨て、新しい曲のアートワークを、すぐ中央から動かし始める
+              running.cancel()
+              pendingChange?.also { pendingChange = null }?.invoke()
+              scope.launch { offset.snapTo(0f) }
+            }
+          },
           onDragEnd = {
             val value = offset.value
             val velocity = tracker.calculateVelocity().x
             val toNext = value < -threshold || (value < -flingDistance && velocity < -flingVelocity)
             val toPrevious = value > threshold || (value > flingDistance && velocity > flingVelocity)
-            scope.launch {
+            slideJob = scope.launch {
               when {
                 toNext && canNext -> slide(-1f, onNext)
                 toPrevious && canPrevious -> slide(1f, onPrevious)
