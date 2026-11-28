@@ -183,7 +183,9 @@ fun MainNavigation(
   // それまで下のメニューの余白が入ると、映像の面が、画面の切り替えの最中に大きさを変え、前の大きさのまま残ることがある)
   val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
   val inVideoFullscreen = videoFullscreen || (top == Player && player.isVideo && landscape)
-  val showNavBar = top != ScanFolders && !bottomBarActive.value && !inVideoFullscreen
+  // 横向きのプレイヤーは、縦の高さが足りないので、下のメニューを出さない (閉じてから移る)
+  val playerLandscape = top == Player && landscape
+  val showNavBar = top != ScanFolders && !bottomBarActive.value && !inVideoFullscreen && !playerLandscape
   val navBar = if (showNavBar) AppNavBarHeight else 0.dp
   // 簡易プレイヤーは一覧の画面に出す。プレイヤー・EQ・ライセンス・フォルダの選択の画面には出さない
   val showMini = player.hasMedia && top != Player && top != Equalizer && top != Licenses && top != ScanFolders && !bottomBarActive.value
@@ -443,7 +445,7 @@ fun MainNavigation(
           )
         }
         // 選択の操作バーと入れ替わるときは、下から滑らせて出し入れする (画面を移るときは今までどおりすぐ切り替える)
-        if (top != ScanFolders && !inVideoFullscreen) AnimatedVisibility(
+        if (top != ScanFolders && !inVideoFullscreen && !playerLandscape) AnimatedVisibility(
           visible = !bottomBarActive.value,
           modifier = Modifier.align(Alignment.BottomCenter),
           enter = slideInVertically(tween(SELECTION_BAR_MS)) { it } + fadeIn(tween(SELECTION_BAR_MS)),

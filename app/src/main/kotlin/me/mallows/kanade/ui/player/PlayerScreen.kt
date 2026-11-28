@@ -172,13 +172,8 @@ fun PlayerScreen(
     return
   }
 
-  Column(
-    modifier = Modifier
-      .fillMaxSize()
-      .background(background)
-      .safeDrawingPadding(),
-  ) {
-    // 上部
+  // 縦向きと横向きで、同じ部品を並べ替える。部品はここで1度だけ作り、並べ方だけを向きで変える
+  val header: @Composable () -> Unit = {
     Row(
       modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp),
       verticalAlignment = Alignment.CenterVertically,
@@ -199,18 +194,11 @@ fun PlayerScreen(
         Icon(KanadeIcons.Queue, contentDescription = stringResource(R.string.action_open_queue))
       }
     }
+  }
 
-    // アートワーク (左右にスワイプで曲送り)
-    BoxWithConstraints(
-      modifier = Modifier
-        .fillMaxWidth()
-        .weight(1f)
-        // アートワークは左右に余白を空けるが、動画の映像は、画面の幅いっぱいに出す
-        .padding(horizontal = if (state.isVideo) 0.dp else 32.dp)
-        // 下の空白は、曲名の行のタップできる範囲 (上に8dp) の分、狭める
-        .padding(top = 16.dp, bottom = 8.dp),
-      contentAlignment = Alignment.Center,
-    ) {
+  // アートワーク (左右にスワイプで曲送り)。置く枠の大きさと余白は、並べる側が[modifier]で決める
+  val artwork: @Composable (Modifier) -> Unit = { modifier ->
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
       val size = minOf(maxWidth, maxHeight)
       DoubleTapSkipArea(onSkip = skip, modifier = Modifier.fillMaxSize()) {
         SwipeableArtwork(
@@ -257,9 +245,11 @@ fun PlayerScreen(
         }
       }
     }
+  }
 
-    // 曲名
-    // タップできる範囲は、文字の上下に8dpずつ広げる (まわりの空白を同じだけ狭めてあるので、文字の位置は変わらない)
+  // 曲名
+  // タップできる範囲は、文字の上下に8dpずつ広げる (まわりの空白を同じだけ狭めてあるので、文字の位置は変わらない)
+  val trackInfo: @Composable () -> Unit = {
     Column(
       modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenSource).padding(horizontal = 32.dp, vertical = 8.dp),
       verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -279,12 +269,16 @@ fun PlayerScreen(
         modifier = Modifier.basicMarquee(initialDelayMillis = 2_000),
       )
     }
+  }
 
-    // シークバー
-    // 上の空白は、曲名の行のタップできる範囲 (下に8dp) の分、狭める
+  // シークバー
+  // 上の空白は、曲名の行のタップできる範囲 (下に8dp) の分、狭める
+  val seekBar: @Composable () -> Unit = {
     SeekBar(state = state, onSeek = onSeek, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 12.dp))
+  }
 
-    // 操作ボタン
+  // 操作ボタン
+  val controls: @Composable () -> Unit = {
     Row(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -323,8 +317,10 @@ fun PlayerScreen(
         )
       }
     }
+  }
 
-    // スリープタイマーと曲の情報
+  // スリープタイマーと曲の情報
+  val tools: @Composable () -> Unit = {
     Row(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -363,7 +359,61 @@ fun PlayerScreen(
       }
       }
     }
-    Spacer(Modifier.height(16.dp))
+  }
+
+  if (landscape) {
+    // 横向き: 左にアートワーク (映像)、右に操作。縦の高さが足りないので、縦に積まず、左右に分ける。
+    // 右の操作は、ヘッダーを上に置いて、残りを縦の真ん中にまとめる
+    Row(
+      modifier = Modifier
+        .fillMaxSize()
+        .background(background)
+        .safeDrawingPadding(),
+    ) {
+      artwork(
+        Modifier
+          .weight(1f)
+          .fillMaxHeight()
+          // 縦向きと同じく、動画の映像は幅いっぱいに出す。左右の余白は、右の操作との間と、画面の端の分だけ
+          .padding(start = if (state.isVideo) 0.dp else 24.dp, end = 12.dp)
+          .padding(vertical = 12.dp),
+      )
+      Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
+        header()
+        Column(
+          modifier = Modifier.weight(1f).fillMaxWidth(),
+          verticalArrangement = Arrangement.Center,
+        ) {
+          trackInfo()
+          seekBar()
+          controls()
+          tools()
+        }
+      }
+    }
+  } else {
+    Column(
+      modifier = Modifier
+        .fillMaxSize()
+        .background(background)
+        .safeDrawingPadding(),
+    ) {
+      header()
+      artwork(
+        Modifier
+          .fillMaxWidth()
+          .weight(1f)
+          // アートワークは左右に余白を空けるが、動画の映像は、画面の幅いっぱいに出す
+          .padding(horizontal = if (state.isVideo) 0.dp else 32.dp)
+          // 下の空白は、曲名の行のタップできる範囲 (上に8dp) の分、狭める
+          .padding(top = 16.dp, bottom = 8.dp),
+      )
+      trackInfo()
+      seekBar()
+      controls()
+      tools()
+      Spacer(Modifier.height(16.dp))
+    }
   }
 
   when (sheet) {
