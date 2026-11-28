@@ -1,5 +1,10 @@
 package me.mallows.kanade.ui.search
 
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,13 +91,18 @@ fun SearchScreen(
   val results by viewModel.results.collectAsStateWithLifecycle()
   val focus = remember { FocusRequester() }
   LaunchedEffect(Unit) { focus.requestFocus() }
+  // 文字列だけを渡すと、別の画面から戻って組み直されたとき、カーソルが先頭に戻る。
+  // カーソルの位置も一緒に持ち、画面を離れても保つ。初めは末尾に置く (続けて書き足せるように)
+  var field by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+  // ×ボタンなど、入力欄の外で文字列が変わったときは、それに合わせる
+  if (field.text != query) field = TextFieldValue(query, TextRange(query.length))
 
   Column(Modifier.fillMaxSize().statusBarsPadding()) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
       IconButton(onClick = onBack) { Icon(KanadeIcons.Back, contentDescription = stringResource(R.string.action_back)) }
       TextField(
-        value = query,
-        onValueChange = viewModel::setQuery,
+        value = field,
+        onValueChange = { field = it; viewModel.setQuery(it.text) },
         // 案内は1行に収める (狭い画面では末尾を省く)
         placeholder = { Text(stringResource(R.string.search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         singleLine = true,
