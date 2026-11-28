@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import me.mallows.kanade.ui.common.sheetBottomInset
 import me.mallows.kanade.R
 import me.mallows.kanade.core.data.db.TrackEntity
 import me.mallows.kanade.ui.common.LocalSnackbarHost
@@ -87,7 +87,7 @@ fun AddToPlaylistSheet(
       style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
       modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
     )
-    LazyColumn(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
+    LazyColumn(Modifier.sheetBottomInset().padding(bottom = 16.dp)) {
       item {
         Row(
           Modifier.fillMaxWidth().height(64.dp).clickable { creating = true }.padding(horizontal = 24.dp),

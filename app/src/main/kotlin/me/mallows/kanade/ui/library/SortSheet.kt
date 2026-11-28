@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -22,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import me.mallows.kanade.ui.common.sheetBottomInset
 import me.mallows.kanade.R
 import me.mallows.kanade.core.data.settings.SortSetting
 import me.mallows.kanade.ui.common.rememberFullSheetState
@@ -39,7 +39,7 @@ fun <S : SortOption<*>> SortSheet(
   val selected = options.firstOrNull { it.key == current?.key } ?: default
   val descending = current?.descending == true
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState()) {
-    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).sheetBottomInset().padding(bottom = 16.dp)) {
       Text(
         stringResource(R.string.sort_title_sheet),
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),

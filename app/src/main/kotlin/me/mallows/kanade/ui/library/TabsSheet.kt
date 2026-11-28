@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -31,6 +30,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import me.mallows.kanade.ui.common.sheetBottomInset
 import me.mallows.kanade.R
 import me.mallows.kanade.ui.common.rememberFullSheetState
 import me.mallows.kanade.ui.icons.KanadeIcons
@@ -73,7 +73,7 @@ fun TabsSheet(tabs: List<TabSetting>, onChange: (List<TabSetting>) -> Unit, onDi
     onDismissRequest = { onChange(list); onDismiss() },
     sheetState = rememberFullSheetState(),
   ) {
-    Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
+    Column(Modifier.sheetBottomInset().padding(bottom = 16.dp)) {
       Text(
         stringResource(R.string.tabs_title),
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),

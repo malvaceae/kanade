@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import me.mallows.kanade.ui.common.sheetBottomInset
 import me.mallows.kanade.R
 import me.mallows.kanade.playback.PlayerState
 import me.mallows.kanade.ui.common.audioUri
@@ -31,7 +31,7 @@ import me.mallows.kanade.ui.common.rememberFullSheetState
 @Composable
 fun SleepTimerSheet(active: Boolean, onSet: (minutes: Int, endOfTrack: Boolean) -> Unit, onDismiss: () -> Unit) {
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState()) {
-    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).sheetBottomInset().padding(bottom = 16.dp)) {
       Text(
         stringResource(R.string.sleep_title),
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -51,7 +51,7 @@ fun SleepTimerSheet(active: Boolean, onSet: (minutes: Int, endOfTrack: Boolean) 
 @Composable
 fun SpeedSheet(current: Float, onSet: (Float) -> Unit, onDismiss: () -> Unit) {
   ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState()) {
-    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).sheetBottomInset().padding(bottom = 16.dp)) {
       Text(
         stringResource(R.string.speed_title),
         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
