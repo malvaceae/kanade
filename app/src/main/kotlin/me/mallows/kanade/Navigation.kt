@@ -191,9 +191,7 @@ fun MainNavigation(
   var landscapeVideoInline by rememberSaveable { mutableStateOf(false) }
   LaunchedEffect(landscape) { if (!landscape) landscapeVideoInline = false }
   val inVideoFullscreen = videoFullscreen || (top == Player && player.isVideo && landscape && !landscapeVideoInline)
-  // 横向きのプレイヤーは、縦の高さが足りないので、下のメニューを出さない (閉じてから移る)
-  val playerLandscape = top == Player && landscape
-  val showNavBar = top != ScanFolders && !bottomBarActive.value && !inVideoFullscreen && !playerLandscape
+  val showNavBar = top != ScanFolders && !bottomBarActive.value && !inVideoFullscreen
   // 横向きでは、下のメニューの代わりに、画面の左に縦のメニューを出す。
   // 縦のメニューは、出し入れ (選択のときに隠れる) に合わせて幅を動かし、画面の中身を右へ押し出す
   val navBar = if (showNavBar && !landscape) AppNavBarHeight else 0.dp
@@ -467,7 +465,7 @@ fun MainNavigation(
           Player -> null
           else -> NavItem.LIBRARY
         }
-        if (top != ScanFolders && !inVideoFullscreen && !playerLandscape) {
+        if (top != ScanFolders && !inVideoFullscreen) {
           if (landscape) {
             // 横向き: 画面の左に縦のメニュー。選択の操作バーと入れ替わるときは、左へ滑らせて出し入れする
             AnimatedVisibility(
@@ -549,20 +547,21 @@ private fun Page(
   mini: (@Composable BoxScope.() -> Unit)? = null,
   /**
    * 左右のインセットを、この[Page]で当てるか。自分で背景を描いて、切り欠きの下まで広げたい画面 (プレイヤー) は、
-   * falseにして、中身だけに自分で当てる
+   * falseにして、中身だけに自分で当てる。ただし、左の縦のメニューが出ている間は、メニューの背景が切り欠きの下を塗るので、当てる
    */
   horizontalInsets: Boolean = true,
   content: @Composable () -> Unit,
 ) {
+  val rail = LocalRailInset.current
   Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     // 余白の有無で組み立て方を変えない (変えると、中の画面の状態が捨てられる。動画の全画面に入ると余白が0になる)
     Box(
       Modifier.fillMaxSize()
         // 横向きで、切り欠きや横に出るナビゲーションバーの下に中身が潜らないようにする (縦向きでは0)。
         // 当てた分は使い済みになるので、中の画面が自分で当てるインセット (プレイヤーなど) とは重ならない
-        .then(if (horizontalInsets) Modifier.windowInsetsPadding(WindowInsets.horizontalSafe) else Modifier)
+        .then(if (horizontalInsets || rail > 0.dp) Modifier.windowInsetsPadding(WindowInsets.horizontalSafe) else Modifier)
         // 横向きの左の縦のメニューの分 (切り欠きの分は、上で当て済みで、縦のメニューの背景がその下まで塗る)
-        .padding(start = LocalRailInset.current)
+        .padding(start = rail)
         .padding(bottom = bottomInset)
         .then(if (bottomInset > 0.dp) Modifier.navigationBarsPadding() else Modifier),
     ) { content() }
