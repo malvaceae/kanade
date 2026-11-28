@@ -50,6 +50,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import me.mallows.kanade.ui.common.horizontalSafe
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -272,6 +274,8 @@ fun MainNavigation(
                 modifier = Modifier
                   .align(Alignment.BottomCenter)
                   .navigationBarsPadding()
+                  // 横向きの切り欠きを避ける (横に出るナビゲーションバーは、上で避け済み)
+                  .windowInsetsPadding(WindowInsets.horizontalSafe)
                   .padding(bottom = AppNavBarHeight + 8.dp)
                   .graphicsLayer { alpha = if (searchOpening) 0f else 1f },
               ) {
@@ -394,7 +398,8 @@ fun MainNavigation(
                 }
               }
               entry<Player> {
-                Page(bottomInset = navBar) {
+                // プレイヤーは自分の背景を描き、中身には自分でインセットを当てる (PlayerScreenのsafeDrawingPadding)
+                Page(bottomInset = navBar, horizontalInsets = false) {
                   PlayerScreen(
                     state = player,
                     sourceTitle = playSource?.title,
@@ -512,12 +517,20 @@ private fun Page(
   bottomInset: Dp = 0.dp,
   /** この画面に出す簡易プレイヤー (出さない画面はnull) */
   mini: (@Composable BoxScope.() -> Unit)? = null,
+  /**
+   * 左右のインセットを、この[Page]で当てるか。自分で背景を描いて、切り欠きの下まで広げたい画面 (プレイヤー) は、
+   * falseにして、中身だけに自分で当てる
+   */
+  horizontalInsets: Boolean = true,
   content: @Composable () -> Unit,
 ) {
   Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     // 余白の有無で組み立て方を変えない (変えると、中の画面の状態が捨てられる。動画の全画面に入ると余白が0になる)
     Box(
       Modifier.fillMaxSize()
+        // 横向きで、切り欠きや横に出るナビゲーションバーの下に中身が潜らないようにする (縦向きでは0)。
+        // 当てた分は使い済みになるので、中の画面が自分で当てるインセット (プレイヤーなど) とは重ならない
+        .then(if (horizontalInsets) Modifier.windowInsetsPadding(WindowInsets.horizontalSafe) else Modifier)
         .padding(bottom = bottomInset)
         .then(if (bottomInset > 0.dp) Modifier.navigationBarsPadding() else Modifier),
     ) { content() }

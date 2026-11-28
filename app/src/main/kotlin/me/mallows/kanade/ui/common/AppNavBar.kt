@@ -3,6 +3,8 @@ package me.mallows.kanade.ui.common
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,6 +51,8 @@ fun AppNavBar(selected: NavItem?, onSelect: (NavItem) -> Unit, modifier: Modifie
       .blockTouches()
       .background(MaterialTheme.colorScheme.surfaceContainer)
       .navigationBarsPadding()
+      // 横向きの切り欠きを避ける (背景は画面の幅いっぱいのまま、アイコンだけ内側に寄せる)
+      .windowInsetsPadding(WindowInsets.horizontalSafe)
       .height(AppNavBarHeight)
       .padding(horizontal = 8.dp)
       .selectableGroup(),
