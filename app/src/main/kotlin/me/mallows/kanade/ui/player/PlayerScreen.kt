@@ -384,8 +384,8 @@ fun PlayerScreen(
         Modifier
           .weight(1f)
           .fillMaxHeight()
-          // 縦向きと同じく、動画の映像は幅いっぱいに出す。左右の余白は、右の操作との間と、画面の端の分だけ
-          .padding(start = if (state.isVideo) 0.dp else 24.dp, end = 12.dp)
+          // 動画の映像も、アートワークと同じ余白を空ける (縦向きは映像を画面の幅いっぱいに出すが、横向きは左に縦のメニューが接する)
+          .padding(start = 24.dp, end = 12.dp)
           .padding(vertical = 12.dp),
       )
       Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
