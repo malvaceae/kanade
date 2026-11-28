@@ -191,15 +191,17 @@ fun PlayerScreen(
       IconButton(onClick = onClose) {
         Icon(KanadeIcons.ChevronDown, contentDescription = stringResource(R.string.action_close), modifier = Modifier.size(26.dp))
       }
-      Text(
-        text = sourceTitle ?: state.album.orEmpty(),
-        style = MaterialTheme.typography.bodyMedium,
-        color = scheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f),
-      )
+      // 再生元の一覧の名前。タップすると、曲名とアーティストの行と同じく、その一覧へ移る (押せる範囲は、ヘッダーの高さいっぱい)
+      Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onOpenSource), contentAlignment = Alignment.Center) {
+        Text(
+          text = sourceTitle ?: state.album.orEmpty(),
+          style = MaterialTheme.typography.bodyMedium,
+          color = scheme.onSurfaceVariant,
+          textAlign = TextAlign.Center,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
       IconButton(onClick = onOpenQueue) {
         Icon(KanadeIcons.Queue, contentDescription = stringResource(R.string.action_open_queue))
       }
