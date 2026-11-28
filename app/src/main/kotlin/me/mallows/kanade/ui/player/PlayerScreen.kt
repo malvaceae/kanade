@@ -67,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -386,6 +387,9 @@ fun PlayerScreen(
         Modifier
           .weight(1f)
           .fillMaxHeight()
+          // スワイプで曲を送るとき、アートワークは枠の幅の分だけ横へ動く。縦向きは画面の外へ流れるだけだが、
+          // 横向きは右に操作があり、はみ出すと、その上に被る。この左の枠の中に収める (余白より前に付けて、枠の端まで使う)
+          .clipToBounds()
           // 動画の映像も、アートワークと同じ余白を空ける (縦向きは映像を画面の幅いっぱいに出すが、横向きは左に縦のメニューが接する)
           .padding(start = 24.dp, end = 12.dp)
           .padding(vertical = 12.dp),
