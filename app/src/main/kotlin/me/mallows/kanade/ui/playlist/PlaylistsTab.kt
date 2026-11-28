@@ -1,5 +1,8 @@
 package me.mallows.kanade.ui.playlist
 
+import me.mallows.kanade.ui.common.rememberQuickReturnState
+import me.mallows.kanade.ui.common.QuickReturnHeader
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
@@ -96,11 +99,19 @@ fun PlaylistsTab(
   Box(Modifier.fillMaxSize()) {
     val haptic = LocalHapticFeedback.current
     val listState = rememberLazyListState()
+    // 見出し (件数と並べ替えのボタン)。一覧の先頭の項目と、読み進めたあとに重ねて出す側の、両方で使う
+    val playlistsHeader: @Composable () -> Unit = {
+      ListHeader(pluralStringResource(R.plurals.item_count, list.size, list.size)) {
+        SortButton(sort != null) { showSort = true }
+      }
+    }
+    // 読み進めると見出しは画面の外へ出る。少し上へ戻すだけで呼び出せるようにする (曲の一覧と同じ)
+    val quickReturn = rememberQuickReturnState(listState)
     LazyColumn(
       state = listState,
       contentPadding = PaddingValues(bottom = if (selecting) 88.dp + navigationBarHeight() else bottomPadding),
       // 長押ししたまま指を動かすと、通ったプレイリストまでをまとめて選ぶ (曲の一覧と同じ)
-      modifier = Modifier.dragToSelect(
+      modifier = Modifier.nestedScroll(quickReturn.connection).dragToSelect(
         state = listState,
         keys = list.map { it.id },
         currentSelection = { selectedIds },
@@ -108,11 +119,7 @@ fun PlaylistsTab(
         onChange = { selectedIds = it },
       ),
     ) {
-      item {
-        ListHeader(pluralStringResource(R.plurals.item_count, list.size, list.size)) {
-          SortButton(sort != null) { showSort = true }
-        }
-      }
+      item { playlistsHeader() }
       item { IconRow(KanadeIcons.Plus, stringResource(R.string.playlist_new)) { creating = true } }
       items(list, key = { it.id }) { p ->
         val toggle = { selectedIds = if (p.id in selectedIds) selectedIds - p.id else selectedIds + p.id }
@@ -125,6 +132,8 @@ fun PlaylistsTab(
         )
       }
     }
+    // 選択中は、上のバーが見出しの位置に出るので、重ねない
+    QuickReturnHeader(quickReturn, enabled = !selecting, content = playlistsHeader)
     val chosen = list.filter { it.id in selectedIds }
     GroupSelectionBars(
       selected = chosen,

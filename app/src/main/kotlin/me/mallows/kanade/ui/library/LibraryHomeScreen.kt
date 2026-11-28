@@ -2,6 +2,9 @@
 
 package me.mallows.kanade.ui.library
 
+import me.mallows.kanade.ui.common.rememberQuickReturnState
+import me.mallows.kanade.ui.common.QuickReturnHeader
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -344,7 +347,15 @@ private fun GroupsTab(viewModel: LibraryViewModel, kind: GroupKind, onOpen: (Gro
     }
   )
   val listState = rememberLazyListState()
-  Box(Modifier.fillMaxSize()) {
+  // 見出し (件数と並べ替えのボタン)。一覧の先頭の項目と、読み進めたあとに重ねて出す側の、両方で使う
+  val groupHeader: @Composable () -> Unit = {
+    ListHeader(pluralStringResource(R.plurals.item_count, list.size, list.size)) {
+      SortButton(sort != null) { showSort = true }
+    }
+  }
+  // 読み進めると見出しは画面の外へ出る。少し上へ戻すだけで呼び出せるようにする (曲の一覧と同じ)
+  val quickReturn = rememberQuickReturnState(listState)
+  Box(Modifier.fillMaxSize().nestedScroll(quickReturn.connection)) {
   val haptic = LocalHapticFeedback.current
   LazyColumn(
     state = listState,
@@ -358,11 +369,7 @@ private fun GroupsTab(viewModel: LibraryViewModel, kind: GroupKind, onOpen: (Gro
       onChange = { selectedKeys = it },
     ),
   ) {
-    item {
-      ListHeader(pluralStringResource(R.plurals.item_count, list.size, list.size)) {
-        SortButton(sort != null) { showSort = true }
-      }
-    }
+    item { groupHeader() }
     items(list, key = { it.name ?: "" }) { group ->
       val title = group.displayName(kind, viewModel.volumeLabels) ?: unknown
       val k = group.name ?: ""
@@ -376,6 +383,8 @@ private fun GroupsTab(viewModel: LibraryViewModel, kind: GroupKind, onOpen: (Gro
       )
     }
   }
+  // 選択中は、上のバーが見出しの位置に出るので、重ねない
+  QuickReturnHeader(quickReturn, enabled = !selecting, content = groupHeader)
   if (!selecting) {
     FastScroller(
       state = listState,
