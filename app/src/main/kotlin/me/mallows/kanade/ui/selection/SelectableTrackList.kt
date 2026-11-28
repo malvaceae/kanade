@@ -1,5 +1,8 @@
 package me.mallows.kanade.ui.selection
 
+import me.mallows.kanade.ui.common.rememberQuickReturnState
+import me.mallows.kanade.ui.common.QuickReturnHeader
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -114,8 +117,11 @@ fun SelectableTrackList(
   // 再生元の一覧と同じときだけ「再生中」を出す (別の一覧で同じ曲を見たときは出さない)
   val playingId = if (LocalPlaySource.current?.key == source.key) playingMediaStoreId else null
 
+  // 見出しは一覧の先頭の項目なので、読み進めると画面の外へ出る。少し上へ戻すだけで呼び出せるようにする
+  val quickReturn = rememberQuickReturnState(listState)
+
   Box(modifier.fillMaxSize()) {
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().nestedScroll(quickReturn.connection)) {
       LazyColumn(
         state = listState,
         // 選択中は下の操作バー (と画面下のナビゲーションバー) に最後の曲が隠れないようにする
@@ -154,6 +160,8 @@ fun SelectableTrackList(
         }
       }
     }
+    // 選択中は、上のバー (選択の数・すべて選択) が見出しの位置に重なるので、出さない
+    if (header != null) QuickReturnHeader(quickReturn, enabled = !selecting, content = header)
     if (!selecting) {
       val offset = if (header != null) 1 else 0
       FastScroller(

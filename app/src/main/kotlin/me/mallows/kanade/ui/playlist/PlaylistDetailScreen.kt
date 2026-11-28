@@ -1,5 +1,8 @@
 package me.mallows.kanade.ui.playlist
 
+import me.mallows.kanade.ui.common.rememberQuickReturnState
+import me.mallows.kanade.ui.common.QuickReturnHeader
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -285,7 +288,23 @@ fun PlaylistDetailScreen(
         }
       }
 
-      Box(Modifier.weight(1f)) {
+      // 見出し (曲数と再生・シャッフルのボタン)。一覧の先頭の項目と、読み進めたあとに重ねて出す側の、両方で使う
+      val playlistHeader: @Composable () -> Unit = {
+        PlaylistHeader(
+          name = playlist?.name.orEmpty(),
+          items = all,
+          sortLabel = sort.sort?.let { stringResource(it.label) },
+          // スキャン対象外の曲は飛ばすので、最初の再生できる曲から始める
+          onPlay = {
+            val tracks = all.map { it.track }
+            tracks.indexOfFirst { !it.excluded }.takeIf { it >= 0 }?.let { actions.play(tracks, it, source) }
+          },
+          onShuffle = { actions.shufflePlay(all.map { it.track }, source) },
+        )
+      }
+      // 読み進めると見出しは画面の外へ出る。少し上へ戻すだけで呼び出せるようにする (すべての曲などの一覧と同じ)
+      val quickReturn = rememberQuickReturnState(listState)
+      Box(Modifier.weight(1f).nestedScroll(quickReturn.connection)) {
       LazyColumn(
         state = listState,
         contentPadding = PaddingValues(bottom = if (selecting) 88.dp + navigationBarHeight() else bottomPadding),
@@ -303,19 +322,7 @@ fun PlaylistDetailScreen(
         // 見出しは選択中も残す (消すと一覧がずれる)
         run {
           item(key = "header") {
-            Box(Modifier.onSizeChanged { headerHeight = it.height }) {
-            PlaylistHeader(
-              name = playlist?.name.orEmpty(),
-              items = all,
-              sortLabel = sort.sort?.let { stringResource(it.label) },
-              // スキャン対象外の曲は飛ばすので、最初の再生できる曲から始める
-              onPlay = {
-                val tracks = all.map { it.track }
-                tracks.indexOfFirst { !it.excluded }.takeIf { it >= 0 }?.let { actions.play(tracks, it, source) }
-              },
-              onShuffle = { actions.shufflePlay(all.map { it.track }, source) },
-            )
-            }
+            Box(Modifier.onSizeChanged { headerHeight = it.height }) { playlistHeader() }
           }
         }
         if (all.isEmpty()) {
@@ -384,6 +391,7 @@ fun PlaylistDetailScreen(
           }
         }
       }
+        QuickReturnHeader(quickReturn, enabled = !selecting, content = playlistHeader)
         // 選択中は、件数の行に選択のバーを重ねる (題名は見えたまま。すべての曲などの一覧と同じ)
         if (selecting) {
           SelectionTopBar(
