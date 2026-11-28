@@ -1,5 +1,6 @@
 package me.mallows.kanade.ui.common
 
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -34,12 +35,12 @@ import androidx.compose.ui.unit.dp
  * 上へ戻す向きに[THRESHOLD]だけ動かすと現れ、下へ読み進めると、また隠れる。
  */
 @Stable
-class QuickReturnState internal constructor(private val listState: LazyListState, private val thresholdPx: Float) {
+class QuickReturnState internal constructor(private val isAtTop: () -> Boolean, private val thresholdPx: Float) {
   /** 上へ戻した向きの動きがあり、まだ下へ読み進めていないか */
   var shown by mutableStateOf(false)
 
   /** 一覧が先頭 (本物の見出しが全部見えている位置) にあるか */
-  val atTop: Boolean by derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
+  val atTop: Boolean by derivedStateOf { isAtTop() }
 
   /** 今の向きに、続けて動いた量 (正は上へ戻す向き、負は下へ読み進める向き)。向きが変わったら数え直す */
   private var travelled = 0f
@@ -65,7 +66,18 @@ class QuickReturnState internal constructor(private val listState: LazyListState
 @Composable
 fun rememberQuickReturnState(listState: LazyListState): QuickReturnState {
   val thresholdPx = with(LocalDensity.current) { QuickReturnState.THRESHOLD.toPx() }
-  return remember(listState, thresholdPx) { QuickReturnState(listState, thresholdPx) }
+  return remember(listState, thresholdPx) {
+    QuickReturnState({ listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }, thresholdPx)
+  }
+}
+
+/** 格子の一覧用 */
+@Composable
+fun rememberQuickReturnState(gridState: LazyGridState): QuickReturnState {
+  val thresholdPx = with(LocalDensity.current) { QuickReturnState.THRESHOLD.toPx() }
+  return remember(gridState, thresholdPx) {
+    QuickReturnState({ gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0 }, thresholdPx)
+  }
 }
 
 /** 出し入れの時間 (固定のメニューや選択のバーと同じくらい) */

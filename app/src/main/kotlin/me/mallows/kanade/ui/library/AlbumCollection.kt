@@ -1,5 +1,8 @@
 package me.mallows.kanade.ui.library
 
+import me.mallows.kanade.ui.common.rememberQuickReturnState
+import me.mallows.kanade.ui.common.QuickReturnHeader
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -96,7 +99,12 @@ fun AlbumCollection(
   val gridState = rememberLazyGridState()
   val listState = rememberLazyListState()
   val measuredHeader = Modifier.onSizeChanged { headerHeight = it.height }
-  Box(Modifier.fillMaxSize()) {
+  // 一番上の行 (件数・表示の切り替え・並べ替え、アーティストではシャッフルと再生) は、読み進めると画面の外へ出る。
+  // 少し上へ戻すだけで呼び出せるようにする (曲の一覧と同じ)。格子と一覧で、動かす状態が別なので、それぞれ持つ
+  val quickReturnGrid = rememberQuickReturnState(gridState)
+  val quickReturnList = rememberQuickReturnState(listState)
+  val quickReturn = if (grid) quickReturnGrid else quickReturnList
+  Box(Modifier.fillMaxSize().nestedScroll(quickReturn.connection)) {
     if (grid) {
       LazyVerticalGrid(
         state = gridState,
@@ -182,6 +190,8 @@ fun AlbumCollection(
         }
       }
     }
+    // 選択中は、上のバーが一番上の行の位置に出るので、重ねない。格子の見出しは、画面の幅いっぱいに出す作りなので、そのまま渡す
+    QuickReturnHeader(quickReturn, enabled = !selecting) { header(Modifier) }
     GroupSelectionBars(
       selected = albums.filter { keyOf(it) in selectedKeys }.map { GroupTarget(GroupKind.ALBUM, it.albumId?.toString(), titleOf(it)) },
       allSelected = selectedKeys.size == albums.size,
