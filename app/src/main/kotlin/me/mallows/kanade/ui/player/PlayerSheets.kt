@@ -17,10 +17,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -87,14 +84,12 @@ private fun SheetText(text: String, onClick: () -> Unit) {
   )
 }
 
-/** 曲の情報 (形式・サンプルレート・ビット深度など) */
+/**
+ * 曲の情報 (形式・サンプルレート・ビット深度など)。
+ * [format]は、ファイルを読み終えたあとの値を渡す (読み込み中の表示を挟むと、行が増えて高さが変わり、ちらつくため)
+ */
 @Composable
-fun TrackInfoDialog(state: PlayerState, onDismiss: () -> Unit) {
-  val context = LocalContext.current
-  val uri = state.uri ?: return
-  val format by produceState<TrackFormat?>(null, uri) {
-    value = readTrackFormat(context, uri, state.durationMs)
-  }
+fun TrackInfoDialog(state: PlayerState, format: TrackFormat, onDismiss: () -> Unit) {
   AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(state.title.orEmpty()) },
@@ -102,17 +97,12 @@ fun TrackInfoDialog(state: PlayerState, onDismiss: () -> Unit) {
       Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         InfoRow(stringResource(R.string.info_artist), state.artist ?: stringResource(R.string.unknown_artist))
         InfoRow(stringResource(R.string.info_album), state.album ?: stringResource(R.string.unknown_album))
-        val f = format
-        if (f == null) {
-          Text(stringResource(R.string.library_scanning), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-          InfoRow(stringResource(R.string.info_format), shortFormatName(f.mime) ?: "-")
-          InfoRow(stringResource(R.string.info_sample_rate), f.sampleRate?.let { "%.1fkHz".format(it / 1000.0) } ?: "-")
-          InfoRow(stringResource(R.string.info_bit_depth), f.bitDepth?.let { "${it}bit" } ?: "-")
-          InfoRow(stringResource(R.string.info_channels), f.channels?.toString() ?: "-")
-          InfoRow(stringResource(R.string.info_bitrate), f.bitrateKbps?.let { "${it}kbps" } ?: "-")
-          InfoRow(stringResource(R.string.info_size), f.sizeBytes?.let { "%.1fMB".format(it / 1_048_576.0) } ?: "-")
-        }
+        InfoRow(stringResource(R.string.info_format), shortFormatName(format.mime) ?: "-")
+        InfoRow(stringResource(R.string.info_sample_rate), format.sampleRate?.let { "%.1fkHz".format(it / 1000.0) } ?: "-")
+        InfoRow(stringResource(R.string.info_bit_depth), format.bitDepth?.let { "${it}bit" } ?: "-")
+        InfoRow(stringResource(R.string.info_channels), format.channels?.toString() ?: "-")
+        InfoRow(stringResource(R.string.info_bitrate), format.bitrateKbps?.let { "${it}kbps" } ?: "-")
+        InfoRow(stringResource(R.string.info_size), format.sizeBytes?.let { "%.1fMB".format(it / 1_048_576.0) } ?: "-")
         OutputSection(row = { label, value -> InfoRow(label, value) })
       }
     },

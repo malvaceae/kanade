@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -435,7 +436,13 @@ fun PlayerScreen(
       onSet = { m, end -> onSetSleep(m, end); sheet = null },
       onDismiss = { sheet = null },
     )
-    "info" -> TrackInfoDialog(state = state, onDismiss = { sheet = null })
+    "info" -> state.uri?.let { uri ->
+      // ファイルの形式を読み終えてから出す。読み込み中の1行から、読み終えた6行へ変わると、ダイアログの高さが変わってちらつく
+      // (読み込みは一瞬で終わる。読めなかったときも、空の値で返るので、ダイアログは必ず出る)
+      val context = LocalContext.current
+      val format by produceState<TrackFormat?>(null, uri) { value = readTrackFormat(context, uri, state.durationMs) }
+      format?.let { TrackInfoDialog(state = state, format = it, onDismiss = { sheet = null }) }
+    }
   }
 }
 
