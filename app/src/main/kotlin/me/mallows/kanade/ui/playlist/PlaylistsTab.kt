@@ -1,5 +1,8 @@
 package me.mallows.kanade.ui.playlist
 
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -186,6 +189,9 @@ fun PlaylistNameDialog(title: String, initial: String, onConfirm: (String) -> Un
           value = name,
           onValueChange = { name = it },
           singleLine = true,
+          // キーボードの確定キーでも決められるようにする (横向きは、キーボードが高さの半分を占めて、下のボタンが隠れる)
+          keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+          keyboardActions = KeyboardActions(onDone = { if (name.text.isNotBlank()) onConfirm(name.text) }),
           label = { Text(stringResource(R.string.playlist_name)) },
           modifier = Modifier.fillMaxWidth().focusRequester(focus),
         )
