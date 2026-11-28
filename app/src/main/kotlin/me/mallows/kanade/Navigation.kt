@@ -62,6 +62,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -186,7 +187,10 @@ fun MainNavigation(
   // 横向きの動画は、プレイヤーを開いた最初の描画から全画面にする (全画面に入る知らせは、最初の描画のあとに届く。
   // それまで下のメニューの余白が入ると、映像の面が、画面の切り替えの最中に大きさを変え、前の大きさのまま残ることがある)
   val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-  val inVideoFullscreen = videoFullscreen || (top == Player && player.isVideo && landscape)
+  // 横向きの動画は、はじめは全画面で見る。全画面から出たら、左右に分けた画面にする (縦向きに戻すまで)
+  var landscapeVideoInline by rememberSaveable { mutableStateOf(false) }
+  LaunchedEffect(landscape) { if (!landscape) landscapeVideoInline = false }
+  val inVideoFullscreen = videoFullscreen || (top == Player && player.isVideo && landscape && !landscapeVideoInline)
   // 横向きのプレイヤーは、縦の高さが足りないので、下のメニューを出さない (閉じてから移る)
   val playerLandscape = top == Player && landscape
   val showNavBar = top != ScanFolders && !bottomBarActive.value && !inVideoFullscreen && !playerLandscape
@@ -442,6 +446,8 @@ fun MainNavigation(
                     onAttachVideo = playerViewModel::attachVideo,
                     onDetachVideo = playerViewModel::detachVideo,
                     onFullscreenChange = { videoFullscreen = it },
+                    landscapeInline = landscapeVideoInline,
+                    onLandscapeInlineChange = { landscapeVideoInline = it },
                     videoReady = videoFrame.mediaId != null && videoFrame.mediaId == player.mediaId,
                     // 今の動画の最初の映像が出るまでは0 (枠は前の縦横比のまま)
                     videoAspect = if (videoFrame.mediaId != null && videoFrame.mediaId == player.mediaId) videoFrame.aspect else 0f,

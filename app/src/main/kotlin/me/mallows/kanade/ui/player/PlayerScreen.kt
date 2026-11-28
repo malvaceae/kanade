@@ -113,6 +113,12 @@ fun PlayerScreen(
   onDetachVideo: (SurfaceView) -> Unit,
   /** 全画面に入る・出るときの知らせ (全画面のあいだ、下のメニューを隠すため) */
   onFullscreenChange: (Boolean) -> Unit,
+  /**
+   * 横向きで、動画の全画面をやめて、左右に分けた画面 (映像と操作) で見ているか。
+   * 横向きの動画は、はじめは全画面で見る。全画面から出ると、画面を閉じずに、この表示になる
+   */
+  landscapeInline: Boolean,
+  onLandscapeInlineChange: (Boolean) -> Unit,
   /** 今の動画の最初の映像が出たか。出るまでは、前の動画のコマが見えないよう、映像をカバーで覆う */
   videoReady: Boolean,
   /** 今の動画の映像の縦横比。最初の映像が出るまでは0 (そのあいだは、前の縦横比のままにして、枠を跳ねさせない) */
@@ -133,7 +139,7 @@ fun PlayerScreen(
   // 既定のばねの動きでは暗い色から明るい色へ急に変わって見えるので、時間をかけて移す
   val background by animateColorAsState(target, animationSpec = tween(700, easing = LinearOutSlowInEasing), label = "background")
 
-  // 動画の全画面。自分で選んだとき、または横向きのとき (横向きの動画は、全画面で見るもの)
+  // 動画の全画面。自分で選んだとき、または横向きのとき (横向きの動画は、はじめは全画面で見る。出たら[landscapeInline])
   var fullscreenChosen by rememberSaveable { mutableStateOf(false) }
   val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
   // 枠の縦横比。新しい動画の最初の映像が出るまで、前の縦横比のままにする
@@ -146,7 +152,7 @@ fun PlayerScreen(
   val showVideo = videoReady && surfaceSettled
   // 全画面で見ていた動画が終わって音声に移ったら、選択を戻す (戻って動画になったとき、また全画面になるのを防ぐ)
   LaunchedEffect(state.isVideo, state.connected) { if (state.connected && !state.isVideo) fullscreenChosen = false }
-  val fullscreen = state.isVideo && (fullscreenChosen || landscape)
+  val fullscreen = state.isVideo && (fullscreenChosen || (landscape && !landscapeInline))
   DisposableEffect(fullscreen) {
     onFullscreenChange(fullscreen)
     onDispose { onFullscreenChange(false) }
@@ -166,8 +172,11 @@ fun PlayerScreen(
       onTogglePlay = onTogglePlay,
       onSeek = onSeek,
       onSkip = skip,
-      // 横向きでは全画面から戻せないので、画面ごと閉じる。縦向きなら、全画面をやめる
-      onExit = { if (landscape) onClose() else fullscreenChosen = false },
+      // 全画面をやめる。横向きでは、画面を閉じずに、左右に分けた画面 (映像と操作) にする (閉じるのは、そこの×から)
+      onExit = {
+        fullscreenChosen = false
+        if (landscape) onLandscapeInlineChange(true)
+      },
     )
     return
   }
