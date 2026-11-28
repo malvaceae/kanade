@@ -198,6 +198,14 @@ fun MainNavigation(
   // 縦のメニューは、出し入れ (動画の全画面・フォルダの選択画面) に合わせて幅を動かし、画面の中身を右へ押し出す
   val navBar = if (showNavBar && !landscape) AppNavBarHeight else 0.dp
   val railWidth by animateDpAsState(if (showNavBar && landscape) AppNavRailWidth else 0.dp, tween(SELECTION_BAR_MS), label = "railWidth")
+  // 知らせ (スナックバー) の、画面の下からの位置。簡易プレイヤーのある画面では、その上に出す (一覧どうしで位置が動かないよう、再生中の曲があれば常に)。
+  // プレイヤー画面には簡易プレイヤーがなく、そこに知らせを出すと、再生ボタンに重なるので、下の端まで下げる。
+  // 一覧とプレイヤーを行き来するときは、位置を画面の切り替えと同じ長さで滑らせる (すぐ動かすと、ガクッとして見える)
+  val snackbarBottom by animateDpAsState(
+    targetValue = navBar + if ((player.hasMedia && top != Player) || bottomBarActive.value) 84.dp else 8.dp,
+    animationSpec = tween(TRANSITION_MS),
+    label = "snackbarBottom",
+  )
   // 簡易プレイヤーは一覧の画面に出す。プレイヤー・EQ・ライセンス・フォルダの選択の画面には出さない
   val showMini = player.hasMedia && top != Player && top != Equalizer && top != Licenses && top != ScanFolders && !bottomBarActive.value
   // 一覧の下の余白: 固定のメニュー、簡易プレイヤー (高さ64・下8)、ナビゲーションバーの分に、曲どうしの間隔と同じくらいの隙間 (12) を足す
@@ -510,8 +518,7 @@ fun MainNavigation(
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()
             .padding(start = railWidth)
-            // 簡易プレイヤーのある画面とない画面で知らせの位置が動かないよう、再生中の曲があれば常に簡易プレイヤーの上に出す
-            .padding(bottom = navBar + if (player.hasMedia || bottomBarActive.value) 84.dp else 8.dp),
+            .padding(bottom = snackbarBottom),
         )
       }
     }
