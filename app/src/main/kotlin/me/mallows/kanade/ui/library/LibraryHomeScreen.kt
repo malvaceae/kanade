@@ -2,6 +2,7 @@
 
 package me.mallows.kanade.ui.library
 
+import me.mallows.kanade.ui.selection.SelectionBottomBarClearance
 import me.mallows.kanade.ui.common.rememberQuickReturnState
 import me.mallows.kanade.ui.common.QuickReturnHeader
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -359,7 +360,7 @@ private fun GroupsTab(viewModel: LibraryViewModel, kind: GroupKind, onOpen: (Gro
   val haptic = LocalHapticFeedback.current
   LazyColumn(
     state = listState,
-    contentPadding = PaddingValues(bottom = if (selecting) 88.dp + navigationBarHeight() else bottomPadding),
+    contentPadding = PaddingValues(bottom = maxOf(bottomPadding, SelectionBottomBarClearance + navigationBarHeight())),
     // 長押ししたまま指を動かすと、通った項目までをまとめて選ぶ (曲の一覧と同じ)
     modifier = Modifier.dragToSelect(
       state = listState,

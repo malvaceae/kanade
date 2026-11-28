@@ -1,5 +1,6 @@
 package me.mallows.kanade.ui.queue
 
+import me.mallows.kanade.ui.selection.SelectionBottomBarClearance
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -193,7 +194,7 @@ fun QueueScreen(
       }
       LazyColumn(
         state = listState,
-        contentPadding = PaddingValues(bottom = if (selecting) 88.dp + navigationBarHeight() else bottomPadding),
+        contentPadding = PaddingValues(bottom = maxOf(bottomPadding, SelectionBottomBarClearance + navigationBarHeight())),
         modifier = Modifier.weight(1f).dragToSelect(
           state = listState,
           keys = local.map { it.key },

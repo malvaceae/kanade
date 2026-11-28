@@ -1,5 +1,6 @@
 package me.mallows.kanade.ui.playlist
 
+import me.mallows.kanade.ui.selection.SelectionBottomBarClearance
 import me.mallows.kanade.ui.common.rememberQuickReturnState
 import me.mallows.kanade.ui.common.QuickReturnHeader
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -109,7 +110,7 @@ fun PlaylistsTab(
     val quickReturn = rememberQuickReturnState(listState)
     LazyColumn(
       state = listState,
-      contentPadding = PaddingValues(bottom = if (selecting) 88.dp + navigationBarHeight() else bottomPadding),
+      contentPadding = PaddingValues(bottom = maxOf(bottomPadding, SelectionBottomBarClearance + navigationBarHeight())),
       // 長押ししたまま指を動かすと、通ったプレイリストまでをまとめて選ぶ (曲の一覧と同じ)
       modifier = Modifier.nestedScroll(quickReturn.connection).dragToSelect(
         state = listState,

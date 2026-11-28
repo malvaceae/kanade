@@ -1,5 +1,6 @@
 package me.mallows.kanade.ui.playlist
 
+import me.mallows.kanade.ui.selection.SelectionBottomBarClearance
 import me.mallows.kanade.ui.common.rememberQuickReturnState
 import me.mallows.kanade.ui.common.QuickReturnHeader
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -307,7 +308,7 @@ fun PlaylistDetailScreen(
       Box(Modifier.weight(1f).nestedScroll(quickReturn.connection)) {
       LazyColumn(
         state = listState,
-        contentPadding = PaddingValues(bottom = if (selecting) 88.dp + navigationBarHeight() else bottomPadding),
+        contentPadding = PaddingValues(bottom = maxOf(bottomPadding, SelectionBottomBarClearance + navigationBarHeight())),
         modifier = Modifier
           .fillMaxSize()
           .dragToSelect(

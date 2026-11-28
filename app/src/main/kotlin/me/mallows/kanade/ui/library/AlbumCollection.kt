@@ -1,5 +1,6 @@
 package me.mallows.kanade.ui.library
 
+import me.mallows.kanade.ui.selection.SelectionBottomBarClearance
 import me.mallows.kanade.ui.common.rememberQuickReturnState
 import me.mallows.kanade.ui.common.QuickReturnHeader
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -92,7 +93,7 @@ fun AlbumCollection(
   val selecting = selectedKeys.isNotEmpty()
   val toggle = { a: AlbumSummary -> val k = keyOf(a); selectedKeys = if (k in selectedKeys) selectedKeys - k else selectedKeys + k }
   val click = { a: AlbumSummary -> if (selecting) toggle(a) else onOpen(a.albumId?.toString(), titleOf(a)) }
-  val padding = if (selecting) 88.dp + navigationBarHeight() else bottomPadding
+  val padding = maxOf(bottomPadding, SelectionBottomBarClearance + navigationBarHeight())
   // 長押ししたまま指を動かすと、通ったアルバムまでをまとめて選ぶ (曲の一覧と同じ)
   val haptic = LocalHapticFeedback.current
   val keys = albums.map(keyOf)

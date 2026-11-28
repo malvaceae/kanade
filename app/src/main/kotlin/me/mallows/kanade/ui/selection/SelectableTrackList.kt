@@ -125,7 +125,7 @@ fun SelectableTrackList(
       LazyColumn(
         state = listState,
         // 選択中は下の操作バー (と画面下のナビゲーションバー) に最後の曲が隠れないようにする
-        contentPadding = PaddingValues(bottom = if (selecting) 88.dp + navigationBarHeight() else bottomPadding),
+        contentPadding = PaddingValues(bottom = maxOf(bottomPadding, SelectionBottomBarClearance + navigationBarHeight())),
         modifier = Modifier
           .weight(1f)
           .dragToSelect(
