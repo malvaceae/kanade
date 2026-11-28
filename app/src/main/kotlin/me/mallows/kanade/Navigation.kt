@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.unit.Dp
 import me.mallows.kanade.ui.common.NavItem
@@ -51,10 +52,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import me.mallows.kanade.ui.common.AppNavRail
+import me.mallows.kanade.ui.common.AppNavRailWidth
 import me.mallows.kanade.ui.common.horizontalSafe
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -186,11 +190,15 @@ fun MainNavigation(
   // 横向きのプレイヤーは、縦の高さが足りないので、下のメニューを出さない (閉じてから移る)
   val playerLandscape = top == Player && landscape
   val showNavBar = top != ScanFolders && !bottomBarActive.value && !inVideoFullscreen && !playerLandscape
-  val navBar = if (showNavBar) AppNavBarHeight else 0.dp
+  // 横向きでは、下のメニューの代わりに、画面の左に縦のメニューを出す。
+  // 縦のメニューは、出し入れ (選択のときに隠れる) に合わせて幅を動かし、画面の中身を右へ押し出す
+  val navBar = if (showNavBar && !landscape) AppNavBarHeight else 0.dp
+  val railWidth by animateDpAsState(if (showNavBar && landscape) AppNavRailWidth else 0.dp, tween(SELECTION_BAR_MS), label = "railWidth")
   // 簡易プレイヤーは一覧の画面に出す。プレイヤー・EQ・ライセンス・フォルダの選択の画面には出さない
   val showMini = player.hasMedia && top != Player && top != Equalizer && top != Licenses && top != ScanFolders && !bottomBarActive.value
   // 一覧の下の余白: 固定のメニュー、簡易プレイヤー (高さ64・下8)、ナビゲーションバーの分に、曲どうしの間隔と同じくらいの隙間 (12) を足す
-  val bottomPadding = AppNavBarHeight + (if (player.hasMedia) 84.dp else 24.dp) + navigationBarHeight()
+  // (横向きは、固定のメニューが左の縦のメニューになるので、下には取らない)
+  val bottomPadding = (if (landscape) 0.dp else AppNavBarHeight) + (if (player.hasMedia) 84.dp else 24.dp) + navigationBarHeight()
   /** プレイヤー画面を開く。プレイヤーから開いた画面 (キューなど) では、重ねずにそのプレイヤーへ戻る */
   fun openPlayerScreen() {
     if (Player in backStack) {
@@ -229,6 +237,7 @@ fun MainNavigation(
   }
 
   CompositionLocalProvider(
+    LocalRailInset provides railWidth,
     LocalSnackbarHost provides snackbar,
     LocalBottomBarActive provides bottomBarActive,
     // 曲の一覧の「再生中」の印も、読み込み中に止まって見えないようボタンと同じ決め方にする
@@ -278,7 +287,7 @@ fun MainNavigation(
                   .navigationBarsPadding()
                   // 横向きの切り欠きを避ける (横に出るナビゲーションバーは、上で避け済み)
                   .windowInsetsPadding(WindowInsets.horizontalSafe)
-                  .padding(bottom = AppNavBarHeight + 8.dp)
+                  .padding(start = railWidth, bottom = (if (landscape) 0.dp else AppNavBarHeight) + 8.dp)
                   .graphicsLayer { alpha = if (searchOpening) 0f else 1f },
               ) {
                 MiniPlayer(
@@ -444,24 +453,36 @@ fun MainNavigation(
             },
           )
         }
-        // 選択の操作バーと入れ替わるときは、下から滑らせて出し入れする (画面を移るときは今までどおりすぐ切り替える)
-        if (top != ScanFolders && !inVideoFullscreen && !playerLandscape) AnimatedVisibility(
-          visible = !bottomBarActive.value,
-          modifier = Modifier.align(Alignment.BottomCenter),
-          enter = slideInVertically(tween(SELECTION_BAR_MS)) { it } + fadeIn(tween(SELECTION_BAR_MS)),
-          exit = slideOutVertically(tween(SELECTION_BAR_MS)) { it } + fadeOut(tween(SELECTION_BAR_MS)),
-        ) {
-          AppNavBar(
-            selected = when (top) {
-              Equalizer -> NavItem.EQUALIZER
-              Search -> NavItem.SEARCH
-              Queue -> NavItem.QUEUE
-              // プレイヤーはメニューのどれにも当たらないので、どれも選ばない
-              Player -> null
-              else -> NavItem.LIBRARY
-            },
-            onSelect = ::navigate,
-          )
+        // 固定のメニューを出す画面での、メニューの選び (プレイヤーはメニューのどれにも当たらないので、どれも選ばない)
+        val navSelected = when (top) {
+          Equalizer -> NavItem.EQUALIZER
+          Search -> NavItem.SEARCH
+          Queue -> NavItem.QUEUE
+          Player -> null
+          else -> NavItem.LIBRARY
+        }
+        if (top != ScanFolders && !inVideoFullscreen && !playerLandscape) {
+          if (landscape) {
+            // 横向き: 画面の左に縦のメニュー。選択の操作バーと入れ替わるときは、左へ滑らせて出し入れする
+            AnimatedVisibility(
+              visible = !bottomBarActive.value,
+              modifier = Modifier.align(Alignment.CenterStart),
+              enter = slideInHorizontally(tween(SELECTION_BAR_MS)) { -it } + fadeIn(tween(SELECTION_BAR_MS)),
+              exit = slideOutHorizontally(tween(SELECTION_BAR_MS)) { -it } + fadeOut(tween(SELECTION_BAR_MS)),
+            ) {
+              AppNavRail(selected = navSelected, onSelect = ::navigate)
+            }
+          } else {
+            // 選択の操作バーと入れ替わるときは、下から滑らせて出し入れする (画面を移るときは今までどおりすぐ切り替える)
+            AnimatedVisibility(
+              visible = !bottomBarActive.value,
+              modifier = Modifier.align(Alignment.BottomCenter),
+              enter = slideInVertically(tween(SELECTION_BAR_MS)) { it } + fadeIn(tween(SELECTION_BAR_MS)),
+              exit = slideOutVertically(tween(SELECTION_BAR_MS)) { it } + fadeOut(tween(SELECTION_BAR_MS)),
+            ) {
+              AppNavBar(selected = navSelected, onSelect = ::navigate)
+            }
+          }
         }
         pendingAdd?.let { tracks ->
           AddToPlaylistSheet(
@@ -480,6 +501,7 @@ fun MainNavigation(
           modifier = Modifier
             .align(Alignment.BottomCenter)
             .navigationBarsPadding()
+            .padding(start = railWidth)
             // 簡易プレイヤーのある画面とない画面で知らせの位置が動かないよう、再生中の曲があれば常に簡易プレイヤーの上に出す
             .padding(bottom = navBar + if (player.hasMedia || bottomBarActive.value) 84.dp else 8.dp),
         )
@@ -533,12 +555,17 @@ private fun Page(
         // 横向きで、切り欠きや横に出るナビゲーションバーの下に中身が潜らないようにする (縦向きでは0)。
         // 当てた分は使い済みになるので、中の画面が自分で当てるインセット (プレイヤーなど) とは重ならない
         .then(if (horizontalInsets) Modifier.windowInsetsPadding(WindowInsets.horizontalSafe) else Modifier)
+        // 横向きの左の縦のメニューの分 (切り欠きの分は、上で当て済みで、縦のメニューの背景がその下まで塗る)
+        .padding(start = LocalRailInset.current)
         .padding(bottom = bottomInset)
         .then(if (bottomInset > 0.dp) Modifier.navigationBarsPadding() else Modifier),
     ) { content() }
     mini?.invoke(this)
   }
 }
+
+/** 横向きのときに、画面の左に出している縦のメニューの幅 (出していなければ0)。各画面の[Page]が、中身をその分だけ右へ寄せる */
+private val LocalRailInset = compositionLocalOf { 0.dp }
 
 /** 簡易プレイヤーの共有要素のキー */
 private const val MINI_PLAYER_KEY = "mini_player"
