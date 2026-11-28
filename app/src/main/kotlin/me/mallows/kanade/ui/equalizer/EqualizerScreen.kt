@@ -107,9 +107,9 @@ fun EqualizerScreen(onBack: () -> Unit, viewModel: EqualizerViewModel = hiltView
     Modifier
       .fillMaxSize()
       .statusBarsPadding()
-      .navigationBarsPadding()
-      .verticalScroll(rememberScrollState()),
+      .navigationBarsPadding(),
   ) {
+    // 戻る・画面名・オン/オフのスイッチの行は、スクロールの外に固定する (ほかの画面の画面名の行と同じ。読み進めても、いつでも押せる)
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
       IconButton(onClick = onBack) { Icon(KanadeIcons.Back, contentDescription = stringResource(R.string.action_back)) }
       Text(
@@ -119,6 +119,7 @@ fun EqualizerScreen(onBack: () -> Unit, viewModel: EqualizerViewModel = hiltView
       )
       Switch(checked = settings.enabled, onCheckedChange = viewModel::setEnabled, modifier = Modifier.padding(end = 12.dp))
     }
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
     if (bitPerfectActive) {
       Text(
         stringResource(R.string.eq_bit_perfect_note),
@@ -253,6 +254,7 @@ fun EqualizerScreen(onBack: () -> Unit, viewModel: EqualizerViewModel = hiltView
           ) { Text(replayGainLabel(m), maxLines = 1) }
         }
       }
+    }
     }
   }
 
