@@ -251,9 +251,25 @@ class PlaybackService : MediaSessionService() {
   override fun onTaskRemoved(rootIntent: Intent?) {
     persistence.saveNow()
     val player = session?.player
-    if (player == null || !player.playWhenReady || player.mediaItemCount == 0) {
-      stopSelf()
+    // 再生中は、履歴から消されても続ける。止まっているときは、サービスを終える
+    if (player == null || !player.playWhenReady || player.mediaItemCount == 0) shutDown()
+  }
+
+  /**
+   * 再生を終えて、通知を消し、サービスを終える (停止中に、アプリが履歴から消されたとき)。
+   * セッションを閉じるので、アプリ側の接続も切れる。`stopSelf()`だけだと、アプリがつないだままの間はサービスが壊れず、
+   * 前景のまま (通知が残り、プロセスも解放されない) になる。次にアプリを開けば、前回の再生キューと位置から、またつなぎ直す
+   */
+  private fun shutDown() {
+    persistence.saveNow()
+    stopForeground(STOP_FOREGROUND_REMOVE)
+    session?.run {
+      playerPosition.detach(player)
+      player.release()
+      release()
     }
+    session = null
+    stopSelf()
   }
 
   override fun onDestroy() {

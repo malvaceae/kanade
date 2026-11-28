@@ -175,7 +175,19 @@ class PlayerConnection @Inject constructor(
     scope.launch {
       try {
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        val c = MediaController.Builder(context, token).buildAsync().await()
+        val c = MediaController.Builder(context, token)
+          .setListener(object : MediaController.Listener {
+            // サービスが終わった (停止中に通知を払って消された、履歴から消された、など)。接続を捨てて、サービスを解放させる。
+            // 次に再生などが必要になったら、つなぎ直す
+            override fun onDisconnected(controller: MediaController) {
+              Timber.d("再生サービスが終わったので、接続を捨てる")
+              controller.release()
+              if (this@PlayerConnection.controller === deferred) this@PlayerConnection.controller = null
+              _state.value = PlayerState()
+              _queue.value = QueueState()
+            }
+          })
+          .buildAsync().await()
         c.addListener(object : Player.Listener {
           // onEventsより先に呼ばれるので、直後のpublishに反映される
           override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
@@ -196,7 +208,7 @@ class PlayerConnection @Inject constructor(
         publishQueue(c)
         deferred.complete(c)
         // 再生位置の表示を進める
-        while (isActive) {
+        while (isActive && c.isConnected) {
           delay(500)
           if (c.isPlaying) publish(c)
         }
