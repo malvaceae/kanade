@@ -2,6 +2,7 @@ package me.mallows.kanade.playback
 
 import android.app.PendingIntent
 import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import android.content.Context
 import android.content.Intent
@@ -247,6 +248,23 @@ class PlaybackService : MediaSessionService() {
   }
 
   override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+
+  /**
+   * 前景にするのは、再生中 (読み込み待ちを含む) だけにする。
+   * Media3は、止めたあとも10分間は前景のままにする (その間、通知は消せない)。一般的な音楽アプリと同じく、止めたらすぐ前景から降りて、
+   * 通知を払って消せるようにする。再生を再開すれば、通知の操作やBluetoothの再生ボタンから、また前景になる
+   */
+  override fun onUpdateNotificationAsync(session: MediaSession, startInForegroundRequired: Boolean): ListenableFuture<Void?> {
+    val player = session.player
+    val playing = player.playWhenReady && player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
+    val result = super.onUpdateNotificationAsync(session, playing)
+    if (!playing) {
+      // Media3は、前景のまま通知を投稿してから、前景を降りる。そのため、システムが前景の間に付けた「消せない」旗が通知に残る。
+      // 降りたあとにもう一度投稿して、通知を払って消せるようにする
+      result.addListener({ super.onUpdateNotificationAsync(session, false) }, ContextCompat.getMainExecutor(this))
+    }
+    return result
+  }
 
   override fun onTaskRemoved(rootIntent: Intent?) {
     persistence.saveNow()
