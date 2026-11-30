@@ -92,10 +92,10 @@ fun SearchScreen(
   val focus = remember { FocusRequester() }
   LaunchedEffect(Unit) { focus.requestFocus() }
   // 文字列だけを渡すと、別の画面から戻って組み直されたとき、カーソルが先頭に戻る。
-  // カーソルの位置も一緒に持ち、画面を離れても保つ。初めは末尾に置く (続けて書き足せるように)
+  // カーソルの位置も一緒に持ち、画面を離れても保つ。初めは末尾に置く (続けて書き足せるように)。
+  // 入力欄が文字の唯一の持ち主で、ViewModelの[query] (検索の結果に使う) へは一方向に流すだけにする。
+  // ViewModelの値で入力欄を上書きすると、値が1歩遅れて届く間に、いま打った文字 (変換中の文字を含む) を消してしまう
   var field by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
-  // ×ボタンなど、入力欄の外で文字列が変わったときは、それに合わせる
-  if (field.text != query) field = TextFieldValue(query, TextRange(query.length))
 
   Column(Modifier.fillMaxSize().statusBarsPadding()) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -113,7 +113,7 @@ fun SearchScreen(
         ),
         trailingIcon = {
           if (query.isNotEmpty()) {
-            IconButton(onClick = { viewModel.setQuery("") }) {
+            IconButton(onClick = { field = TextFieldValue(""); viewModel.setQuery("") }) {
               Icon(KanadeIcons.Close, contentDescription = stringResource(R.string.action_clear))
             }
           }
