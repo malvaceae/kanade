@@ -40,11 +40,6 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * 長い一覧の右端に出す、ドラッグできるつまみ。スクロール中だけ現れ、つかむと一気に移動できる。
- * ドラッグ中は [label] (一覧の項目の番号 → 頭文字など) を吹き出しで出す。
- * 項目が [minItems] 未満なら何も出さない。[modifier] には親の中での位置 (右端・高さいっぱい) を渡す。
- */
 @Composable
 fun FastScroller(
   state: LazyListState,
@@ -53,7 +48,7 @@ fun FastScroller(
   minItems: Int = 40,
   bottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
-  // 並べ直しや読み込みのたびに全体を組み直さないよう、値が変わったときだけ読み直す
+  // 並べ直しや読み込みのたびに組み直さないよう、件数が変わったときだけ読み直す
   val total by remember { derivedStateOf { state.layoutInfo.totalItemsCount } }
   if (total < minItems) return
   val scope = rememberCoroutineScope()
@@ -64,7 +59,6 @@ fun FastScroller(
   LaunchedEffect(scrolling, dragging) {
     if (scrolling || dragging) visible = true else { delay(1_500); visible = false }
   }
-  // 今の位置 (0 ~ 1)。ドラッグ中は指の位置をそのまま使う
   val fraction by remember {
     derivedStateOf {
       val info = state.layoutInfo
@@ -128,7 +122,6 @@ fun FastScroller(
   }
 }
 
-/** 頭文字 (英字は大文字、数字や記号は「#」) */
 fun initialOf(text: String?): String? {
   val c = text?.trim()?.firstOrNull() ?: return null
   return when {

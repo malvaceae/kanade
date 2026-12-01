@@ -29,7 +29,7 @@ class VideoAlbumTest {
 
   @Test
   fun 大文字小文字が違えば_別のアルバムとして扱う() {
-    // フォルダ名の自動入力は同じ文字列なので、違う綴りはタグの値とみなす
+    // MediaStoreが入れるのはフォルダ名そのものなので、綴りが違えばタグの値とみなす
     assertEquals("movies", videoAlbum("movies", "Movies"))
   }
 }

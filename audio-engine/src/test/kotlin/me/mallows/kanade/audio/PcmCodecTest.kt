@@ -27,7 +27,6 @@ class PcmCodecTest {
 
   @Test
   fun 二十四ビットはfloatを経由しても元の値に戻る() {
-    // 端の値と、全範囲から間引いた値
     val values = (listOf(-8388608, -8388607, -1, 0, 1, 8388606, 8388607) + (-8388608..8388607 step 257)).toList()
     val b = ByteBuffer.allocate(values.size * 3)
     for (v in values) {

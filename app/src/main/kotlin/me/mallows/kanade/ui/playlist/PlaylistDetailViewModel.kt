@@ -25,10 +25,8 @@ import me.mallows.kanade.core.domain.reorder.PositionedListEditor
 import me.mallows.kanade.core.domain.reorder.ReorderResult
 import me.mallows.kanade.ui.library.TrackSort
 
-/** 元に戻す処理 */
 typealias Undo = suspend () -> Unit
 
-/** プレイリストの表示のソート。null は保存された順番 */
 data class PlaylistSort(val sort: TrackSort?, val descending: Boolean = false)
 
 @HiltViewModel(assistedFactory = PlaylistDetailViewModel.Factory::class)
@@ -41,14 +39,12 @@ class PlaylistDetailViewModel @AssistedInject constructor(
   val playlist: StateFlow<PlaylistEntity?> =
     repository.playlist(playlistId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-  /** 保存された順番の並び */
   private val stored: StateFlow<List<PlaylistItem>?> =
     repository.items(playlistId).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
   private val _sort = MutableStateFlow(PlaylistSort(null))
   val sort: StateFlow<PlaylistSort> = _sort.asStateFlow()
 
-  /** 画面に出す並び (ソート中はソートした表示) */
   val items: StateFlow<List<PlaylistItem>?> = combine(stored, _sort) { list, sort ->
     when {
       list == null -> null
@@ -64,7 +60,6 @@ class PlaylistDetailViewModel @AssistedInject constructor(
 
   private fun positioned(): List<Positioned> = stored.value.orEmpty().map { Positioned(it.entryId, it.position) }
 
-  /** 並べ替えの結果を保存し、元に戻す処理を返す。並びが変わらなければnull */
   private suspend fun save(result: ReorderResult): Undo? {
     if (result.isEmpty) return null
     repository.updatePositions(playlistId, result.changes)
@@ -72,7 +67,7 @@ class PlaylistDetailViewModel @AssistedInject constructor(
     return { repository.updatePositions(playlistId, previous) }
   }
 
-  /** [ids]を「それ以外の曲」の中の[slot]番目に移す */
+  /** [slot]は[ids]以外の曲の中での位置 */
   suspend fun moveBlock(ids: Set<Long>, slot: Int): Undo? = save(PositionedListEditor.moveBlock(positioned(), ids, slot))
   suspend fun moveToTop(ids: Set<Long>): Undo? = save(PositionedListEditor.moveToTop(positioned(), ids))
   suspend fun moveToBottom(ids: Set<Long>): Undo? = save(PositionedListEditor.moveToBottom(positioned(), ids))
@@ -84,7 +79,6 @@ class PlaylistDetailViewModel @AssistedInject constructor(
     return save(PositionedListEditor.swap(positioned(), a, b))
   }
 
-  /** 今のソート表示の並びで保存する */
   suspend fun saveSortedOrder(): Undo? {
     val order = items.value?.map { it.entryId } ?: return null
     val undo = save(PositionedListEditor.renumber(positioned(), order))
@@ -97,10 +91,6 @@ class PlaylistDetailViewModel @AssistedInject constructor(
     return { repository.restore(removed) }
   }
 
-  /**
-   * 同じ曲 (アーティスト・曲名・長さが同じ) が2回目以降に出てくる分を外す (保存された順番で最初のものを残す)。
-   * 外す曲が無ければnull
-   */
   suspend fun removeDuplicates(): Pair<Int, Undo>? {
     val seen = HashSet<DuplicateKey>()
     val dupes = stored.value.orEmpty().filterNot { seen.add(it.track.duplicateKey) }.map { it.entryId }.toSet()
@@ -114,12 +104,10 @@ class PlaylistDetailViewModel @AssistedInject constructor(
   suspend fun restore(deleted: DeletedPlaylist) = repository.restore(deleted)
   fun discard(deleted: DeletedPlaylist) = repository.discard(deleted)
 
-  /** 選んだ画像をカバーにする。読めない画像ならfalse */
   suspend fun setCover(image: android.net.Uri): Boolean = repository.setCover(playlistId, image)
 
   suspend fun clearCover() = repository.clearCover(playlistId)
 
-  /** 保存された順番の総数 (「1 ~ N」の案内用) */
   fun count(): Int = stored.value?.size ?: 0
 
   @AssistedFactory

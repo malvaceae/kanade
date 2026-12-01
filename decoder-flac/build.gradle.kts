@@ -1,7 +1,5 @@
-// Media3のFLACデコーダー拡張 (libraries/decoder_flac) を、Media3と同じ版のソースから作る。
-// Media3はこの拡張をMavenで配っていないため、Javaとjniのソースをこのモジュールに置き、
-// libFLAC (BSDライセンス) はgitのサブモジュール (src/main/jni/libflac) から一緒にビルドする。
-// Media3の版を上げたら、同じ版のソースで置き換えること
+// Media3はFLACデコーダー拡張をMavenで配っていないので、同じ版のソースをここに置き、libFLAC (サブモジュール) と一緒にビルドする。
+// Media3の版を上げたら、同じ版のソースで置き換える
 plugins {
   alias(libs.plugins.android.library)
 }
@@ -15,7 +13,7 @@ android {
   defaultConfig {
     minSdk = 24
     consumerProguardFiles("consumer-rules.pro")
-    // アプリと同じABIだけ作る (x86は作らない)
+    // アプリと同じABIにする
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     externalNativeBuild {
       cmake {
@@ -41,9 +39,9 @@ dependencies {
   implementation(libs.media3.exoplayer)
   implementation(libs.androidx.annotation)
   compileOnly(libs.checker.qual)
-  // 依存のクラスが参照する Kotlin のアノテーション (MigrationStatus) を、javac が読めるようにする。APKには入らない
+  // 依存のクラスが参照するKotlinのアノテーション (MigrationStatus) を、javacが読めるようにする
   compileOnly(libs.kotlin.annotations.jvm)
 }
 
-// Media3のソースは手を加えずに使うので、Lintにはかけない (見つかっても直さないため)
+// Media3のソースは手を加えずに使うので、Lintにはかけない
 tasks.matching { it.name.startsWith("lint") }.configureEach { enabled = false }

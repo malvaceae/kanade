@@ -20,13 +20,12 @@ data class PlaylistEntity(
   val name: String,
   @ColumnInfo(name = "created_at") val createdAt: Long,
   @ColumnInfo(name = "updated_at") val updatedAt: Long,
-  /** 自分で選んだカバー画像 (アプリ内に保存したファイルのパス)。nullなら先頭の曲のアートワーク */
   val cover: String? = null,
 )
 
 /**
- * プレイリストの1曲。同じ曲を何度でも入れられるよう、曲とは別のIDを持つ。
- * 並び順は小数で持ち、移動では動かした曲の値だけを書き換える。
+ * 同じ曲を何度でも入れられるよう、曲とは別のIDを持つ。
+ * 移動では動かした曲の値だけを書き換えるため、並び順は小数で持つ。
  */
 @Entity(
   tableName = "playlist_entry",
@@ -43,23 +42,18 @@ data class PlaylistEntryEntity(
   val position: Double,
 )
 
-/** 並び順だけの更新用 */
 data class EntryPosition(val id: Long, val position: Double)
 
-/** プレイリストの一覧の1行 */
 data class PlaylistSummary(
   val id: Long,
   val name: String,
   val trackCount: Int,
   val durationMs: Long,
   val artUri: String?,
-  /** 作った日時 (ミリ秒) */
   val createdAt: Long,
-  /** 最後に中身や名前を変えた日時 (ミリ秒) */
   val updatedAt: Long,
 )
 
-/** プレイリストの中の1曲 (曲の情報つき) */
 data class PlaylistItem(
   @ColumnInfo(name = "entry_id") val entryId: Long,
   val position: Double,
@@ -135,7 +129,6 @@ interface PlaylistDao {
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   suspend fun restorePlaylistRow(playlist: PlaylistEntity)
 
-  /** 削除したプレイリストを、同じIDと曲のまま戻す */
   @Transaction
   suspend fun restorePlaylist(playlist: PlaylistEntity, entries: List<PlaylistEntryEntity>) {
     restorePlaylistRow(playlist)
@@ -166,7 +159,6 @@ interface PlaylistDao {
   @Query("DELETE FROM playlist_entry WHERE id IN (:ids)")
   suspend fun deleteEntries(ids: List<Long>)
 
-  /** 端末から消えた曲をプレイリストから外す */
   @Query("DELETE FROM playlist_entry WHERE track_id NOT IN (SELECT id FROM track)")
   suspend fun deleteOrphans()
 }

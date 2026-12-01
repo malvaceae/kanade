@@ -26,10 +26,7 @@ import me.mallows.kanade.playback.output.OutputSettings
 import me.mallows.kanade.audio.ReplayGainMode
 import me.mallows.kanade.core.data.db.EqPresetEntity
 
-/**
- * イコライザーの編集。変更はすぐに音声処理へ反映し、保存は0.3秒待ってまとめて行う
- * (スライダーを動かしている間に何度も書き込まないため)。
- */
+/** 保存は0.3秒待ってまとめる (スライダーを動かしている間に何度も書き込まないため) */
 @HiltViewModel
 class EqualizerViewModel @Inject constructor(
   private val repository: EqRepository,
@@ -38,7 +35,6 @@ class EqualizerViewModel @Inject constructor(
   private val outputSettings: OutputSettings,
 ) : ViewModel() {
 
-  /** ReplayGainの使い方 */
   val replayGain: StateFlow<ReplayGainMode> =
     outputSettings.replayGain.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReplayGainMode.OFF)
 
@@ -47,21 +43,18 @@ class EqualizerViewModel @Inject constructor(
   }
 
 
-  /** ビットパーフェクトで出力中 (EQは通らない) */
   val bitPerfectActive: StateFlow<Boolean> = output.info
     .map { it.bitPerfect == BitPerfectState.ACTIVE }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-  /** 今の出力先 */
   val device: StateFlow<OutputDevice?> = output.info
     .map { it.device }
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-  /** 出力先ごとに設定を分けるか */
   val perDevice: StateFlow<Boolean> =
     repository.perDevice.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-  /** 編集中の設定の保存先 (出力先が変わっても、変更前の出力先に保存するため) */
+  /** 出力先が変わっても、編集を変更前の出力先に保存するため持つ */
   private var target: String? = null
 
   private val _settings = MutableStateFlow(dsp.settings)
@@ -73,7 +66,6 @@ class EqualizerViewModel @Inject constructor(
   private var saveJob: Job? = null
 
   init {
-    // 出力先が変わって設定が切り替わったら、画面にも反映する (保存待ちの編集があるときは除く)
     viewModelScope.launch {
       repository.target.combine(repository.settings) { t, s -> t to s }.collect { (t, s) ->
         if (saveJob?.isActive == true) return@collect
@@ -113,12 +105,10 @@ class EqualizerViewModel @Inject constructor(
   fun setBalance(balance: Float) = edit { it.copy(balance = balance.coerceIn(-1f, 1f)) }
   fun setMono(on: Boolean) = edit { it.copy(mono = on) }
 
-  /** プリセットを選ぶと、EQがオフでもオンにする */
   fun applyPreset(preset: EqPreset) = edit { it.applyPreset(preset).copy(enabled = true) }
 
   fun reset() = edit { it.applyPreset(EqPreset.BUILT_IN.first()) }
 
-  /** 今の設定を、[name]のプリセットとして保存する。保存した名前を返す */
   suspend fun savePreset(name: String): String {
     val preset = _settings.value.toPreset(name.trim())
     repository.savePreset(preset)
@@ -127,14 +117,12 @@ class EqualizerViewModel @Inject constructor(
 
   suspend fun renamePreset(id: Long, name: String) = repository.renamePreset(id, name.trim())
 
-  /** プリセットを削除する。元に戻すための内容を返す (なければnull) */
   suspend fun deletePreset(id: Long) = repository.deletePreset(id)
 
-  /** [deletePreset]で削除したプリセットを戻す */
   suspend fun restorePreset(preset: EqPresetEntity) = repository.restorePreset(preset)
 
   override fun onCleared() {
-    // 画面を閉じたときは待たずに保存する
+    // viewModelScopeはすでに止まっているので、MainScopeで保存する
     val pending = _settings.value
     val to = target
     if (saveJob?.isActive == true) {
@@ -143,13 +131,11 @@ class EqualizerViewModel @Inject constructor(
   }
 }
 
-/** 今の値と一致するプリセットの名前。どれとも違えばnull (カスタム) */
 fun EqSettings.matchingPresetName(userPresets: List<UserPreset>): String? {
   val presets = EqPreset.BUILT_IN + userPresets.map { it.preset }
   return presets.firstOrNull { matches(it) }?.name
 }
 
-/** 今選んでいる、自分で保存したプリセット。組み込みのプリセットと同じ値ならそちらを選んでいるとみなし、null */
 fun EqSettings.matchingUserPreset(userPresets: List<UserPreset>): UserPreset? =
   if (EqPreset.BUILT_IN.any { matches(it) }) null else userPresets.firstOrNull { matches(it.preset) }
 

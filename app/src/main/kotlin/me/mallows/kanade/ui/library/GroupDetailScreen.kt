@@ -63,7 +63,6 @@ class GroupDetailViewModel @AssistedInject constructor(
   }
 }
 
-/** アルバム・アーティスト・フォルダ・ジャンルの中の曲 */
 @Composable
 fun GroupDetailScreen(
   key: GroupDetail,
@@ -80,7 +79,6 @@ fun GroupDetailScreen(
   Column(Modifier.fillMaxSize().statusBarsPadding()) {
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
       IconButton(onClick = onBack) { Icon(KanadeIcons.Back, contentDescription = stringResource(R.string.action_back)) }
-      // 題名は戻るボタンと同じ行に出す (一覧の画面とそろえる)
       Text(
         key.title,
         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),

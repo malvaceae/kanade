@@ -8,7 +8,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
-/** ユーザーが保存したイコライザーのプリセット。[bands]は「1.5,0,-2,…」の形 */
+/** [bands]は「1.5,0,-2,…」の形 */
 @Entity(tableName = "eq_preset")
 data class EqPresetEntity(
   @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -36,7 +36,6 @@ interface EqPresetDao {
   @Query("DELETE FROM eq_preset WHERE id = :id")
   suspend fun delete(id: Long)
 
-  /** 削除したプリセットを、元のIDのまま戻す (元に戻す用) */
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   suspend fun restore(preset: EqPresetEntity)
 }

@@ -52,7 +52,6 @@ class OutputViewModel @Inject constructor(
   }
 }
 
-/** 曲の情報に添える、出力の情報 (どこへ、どの形式で出ているか) */
 @Composable
 fun OutputSection(row: @Composable (label: String, value: String) -> Unit, viewModel: OutputViewModel = hiltViewModel()) {
   val info by viewModel.info.collectAsStateWithLifecycle()
@@ -83,9 +82,8 @@ fun OutputSection(row: @Composable (label: String, value: String) -> Unit, viewM
     if (parts.isNotEmpty()) row(stringResource(R.string.output_supported), parts.joinToString(" · "))
   }
 
-  // ビットパーフェクトはAndroid 14以降のみ (APIがない12・13では項目ごと出さない)
+  // ビットパーフェクトのAPIはAndroid 14以降のみ
   if (Build.VERSION.SDK_INT >= 34) {
-    // オンのときは説明の代わりに今の状態 (出力中・使えない理由) を出す
     val description = if (!bitPerfect) {
       stringResource(R.string.output_bit_perfect_switch_desc)
     } else {
@@ -114,7 +112,7 @@ fun OutputSection(row: @Composable (label: String, value: String) -> Unit, viewM
   }
 }
 
-/** 出力先の表示名。「Bluetooth · 製品名」のように種類と製品名を並べる (内蔵スピーカーの製品名は端末名なので出さない) */
+/** 内蔵スピーカーの製品名は端末名なので出さない */
 @Composable
 fun deviceLabel(device: OutputDevice): String {
   val kind = stringResource(

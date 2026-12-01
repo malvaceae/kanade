@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <lint>
-    <!-- SelectedPhotoAccess: 端末のフォルダを走査するアプリなので、Android 14の「選んだ写真と動画だけ」(READ_MEDIA_VISUAL_USER_SELECTED) には対応しない。
-         tools:ignore ではこの項目を抑えられないので、manifestだけを対象にここで抑える -->
+    <!-- 端末のフォルダを走査するアプリなので、Android 14の「選んだ写真と動画だけ」には対応しない。
+         tools:ignoreでは抑えられないので、ここで抑える -->
     <issue id="SelectedPhotoAccess">
         <ignore path="src/main/AndroidManifest.xml" />
     </issue>

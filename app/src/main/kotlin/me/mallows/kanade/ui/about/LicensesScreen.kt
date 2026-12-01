@@ -41,7 +41,6 @@ import me.mallows.kanade.ui.selection.navigationBarHeight
 private const val APACHE = "Apache License 2.0"
 private const val BSD = "BSD 3-Clause License"
 
-/** 使っているライブラリ (名前、作者、ライセンス) */
 private val LIBRARIES = listOf(
   Triple("Kotlin, kotlinx.coroutines, kotlinx.serialization", "JetBrains s.r.o.", APACHE),
   Triple("AndroidX (Activity, Compose, Core, DataStore, Lifecycle, Navigation 3, Palette, Room)", "The Android Open Source Project", APACHE),
@@ -53,7 +52,6 @@ private val LIBRARIES = listOf(
   Triple("Timber", "Jake Wharton", APACHE),
 )
 
-/** Kanadeについて: アプリのアイコン・名前・バージョンと、オープンソースのライセンス */
 @Composable
 fun LicensesScreen(onBack: () -> Unit) {
   val res = LocalResources.current
@@ -76,11 +74,10 @@ fun LicensesScreen(onBack: () -> Unit) {
       )
     }
     LazyColumn(contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp + navigationBarHeight())) {
-      // アプリのアイコン (今選んでいるもの)・名前・バージョン
       item {
         Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
           Box(Modifier.size(96.dp).clip(CircleShape)) {
-            // 絵はホーム画面で切り取られる外側まであるので、見える範囲 (108dpのうち72dp) まで拡大して出す
+            // 絵は108dpのうち見える範囲が72dpなので、1.5倍に拡大する
             Image(
               painter = painterResource(icon.art),
               contentDescription = null,
@@ -123,7 +120,6 @@ fun LicensesScreen(onBack: () -> Unit) {
           Text("$author · $license", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
       }
-      // ライセンスの本文 (ライセンスごとに1つ)
       items(licenses) { (title, text) ->
         HorizontalDivider(Modifier.padding(vertical = 16.dp))
         Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 8.dp))

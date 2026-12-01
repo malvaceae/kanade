@@ -34,15 +34,9 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** 回す範囲 (真上を0度として左右に135度ずつ) */
 private const val SWEEP = 270f
 private const val START = 135f // Canvasの角度 (右が0度、時計回り) で左下
 
-/**
- * dBを設定するノブ。左右のドラッグで回し (右で増える)、ダブルタップで0dBに戻す。
- * 縦の動きは画面のスクロールに譲るので、スクロール中に指が乗っても値は変わらない。
- * 0dBから今の値までを弧で示し、中央に値を出す。値は0.5dB刻み。
- */
 @Composable
 fun DbKnob(
   label: String,
@@ -77,7 +71,6 @@ fun DbKnob(
           })
         }
         .pointerInput(min, max) {
-          // 指200dpで端から端まで回る
           val perPx = (max - min) / 200.dp.toPx()
           awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
@@ -100,7 +93,6 @@ fun DbKnob(
                 raw = (raw + dx * perPx).coerceIn(min, max)
                 val v = snap(raw)
                 if (v != last) {
-                  // 0dBを通るときだけ手応えを返す
                   if ((last < 0f) != (v < 0f) || v == 0f) haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                   last = v
                   change(v)
@@ -126,7 +118,6 @@ fun DbKnob(
         }
         val inner = r - stroke * 1.6f
         drawCircle(scheme.surfaceContainerHigh, inner)
-        // つまみの向き
         val rad = Math.toRadians(now.toDouble())
         // 中央の数字に重ならないよう、縁の近くに短く引く
         val p1 = Offset(center.x + (inner * 0.8f) * cos(rad).toFloat(), center.y + (inner * 0.8f) * sin(rad).toFloat())
@@ -140,7 +131,6 @@ fun DbKnob(
   }
 }
 
-/** ノブの中央に出す値 (単位なし) */
 private fun formatValue(db: Float): String = when {
   db == 0f -> "0"
   else -> "%+.1f".format(db)

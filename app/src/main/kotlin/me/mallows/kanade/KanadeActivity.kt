@@ -25,7 +25,6 @@ class KanadeActivity : ComponentActivity() {
 
   @Inject lateinit var player: PlayerConnection
 
-  /** 通知などから開かれ、プレイヤー画面を出す必要がある */
   private val openPlayer = mutableStateOf(false)
 
   override fun onNewIntent(intent: Intent) {
@@ -34,10 +33,6 @@ class KanadeActivity : ComponentActivity() {
     openExternal(intent)
   }
 
-  /**
-   * ファイラーなどの「このアプリで開く」(ACTION_VIEW) で渡された音声・動画ファイルを再生する。
-   * ライブラリには入れず、スキャン対象の設定も変えない。ライブラリ全体の読み取り権限がなくても、渡されたファイルは再生できる
-   */
   private fun openExternal(intent: Intent) {
     if (intent.action != Intent.ACTION_VIEW) return
     val uri = intent.data ?: return
@@ -46,7 +41,6 @@ class KanadeActivity : ComponentActivity() {
     openPlayer.value = true
   }
 
-  /** ファイルの表示名。取れなければURIの最後の部分 */
   private fun displayName(uri: Uri): String? = runCatching {
     contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
       if (c.moveToFirst()) c.getString(0) else null
@@ -58,9 +52,9 @@ class KanadeActivity : ComponentActivity() {
     if (savedInstanceState == null && intent?.getBooleanExtra(PlaybackService.EXTRA_OPEN_PLAYER, false) == true) {
       openPlayer.value = true
     }
-    // 画面の作り直し (回転など) では、開き直さない
+    // 作り直し (回転など) で、同じファイルを開き直さない
     if (savedInstanceState == null) intent?.let(::openExternal)
-    // ダークだけなので、ステータスバーなどのアイコンは、明るい色にする
+    // テーマがダークだけなので、バーのアイコンは明るい色にする
     val style = SystemBarStyle.dark(Color.TRANSPARENT)
     enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     setContent {

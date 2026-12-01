@@ -82,7 +82,6 @@ import me.mallows.kanade.playback.UserPreset
 import androidx.compose.ui.platform.LocalResources
 import kotlinx.coroutines.launch
 
-/** イコライザー */
 @Composable
 fun EqualizerScreen(onBack: () -> Unit, viewModel: EqualizerViewModel = hiltViewModel()) {
   val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -109,7 +108,6 @@ fun EqualizerScreen(onBack: () -> Unit, viewModel: EqualizerViewModel = hiltView
       .statusBarsPadding()
       .navigationBarsPadding(),
   ) {
-    // 戻る・画面名・オン/オフのスイッチの行は、スクロールの外に固定する (ほかの画面の画面名の行と同じ。読み進めても、いつでも押せる)
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
       IconButton(onClick = onBack) { Icon(KanadeIcons.Back, contentDescription = stringResource(R.string.action_back)) }
       Text(
@@ -129,10 +127,7 @@ fun EqualizerScreen(onBack: () -> Unit, viewModel: EqualizerViewModel = hiltView
       )
     }
 
-    // プリセット
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-      // プリセットの名前の右に、そのプリセットへの操作 (名前の変更・削除) のメニューを置く。
-      // 保存したプリセットを選んでいるときだけ出す (それ以外では、使えない項目が並ばないように)
       val selectedUser = settings.matchingUserPreset(userPresets)
       Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
         Box {
@@ -159,7 +154,6 @@ fun EqualizerScreen(onBack: () -> Unit, viewModel: EqualizerViewModel = hiltView
                 text = { Text(stringResource(R.string.action_delete)) },
                 onClick = {
                   moreMenu = false
-                  // 確認は出さず、すぐ削除して「元に戻す」を出す (プレイリストの削除と同じ)
                   scope.launch {
                     val removed = viewModel.deletePreset(selectedUser.id) ?: return@launch
                     showUndo(res.getString(R.string.message_eq_preset_deleted, selectedUser.preset.name), { viewModel.restorePreset(removed) }, {})
@@ -170,13 +164,11 @@ fun EqualizerScreen(onBack: () -> Unit, viewModel: EqualizerViewModel = hiltView
           }
         }
       }
-      // 今の値がどれかのプリセットと同じなら保存は要らない。すでにフラットならリセットも要らない
       val matched = settings.matchingPresetName(userPresets)
       TextButton(onClick = { saving = true }, enabled = matched == null) { Text(stringResource(R.string.eq_save_preset)) }
       TextButton(onClick = viewModel::reset, enabled = matched != EqPreset.BUILT_IN.first().name) { Text(stringResource(R.string.eq_reset)) }
     }
 
-    // どの出力先の設定を編集しているか (EQがオフでも切り替えられる)
     Box(Modifier.padding(start = 16.dp, top = 4.dp)) {
       val current = device
       val label = when {
@@ -201,17 +193,14 @@ fun EqualizerScreen(onBack: () -> Unit, viewModel: EqualizerViewModel = hiltView
 
     val dim = Modifier.alpha(if (settings.enabled) 1f else 0.45f)
 
-    // 周波数特性
     ResponseCurve(settings, Modifier.fillMaxWidth().height(140.dp).padding(horizontal = 16.dp, vertical = 8.dp).then(dim))
 
-    // 10バンド
     BandSliders(
       settings = settings,
       onChange = viewModel::setBand,
       modifier = Modifier.fillMaxWidth().height(240.dp).padding(horizontal = 8.dp).then(dim),
     )
 
-    // トーン (EQのオン・オフに従う)
     SectionTitle(stringResource(R.string.eq_section_tone), null)
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).then(dim), horizontalArrangement = Arrangement.SpaceEvenly) {
       DbKnob(stringResource(R.string.eq_preamp), "dB", settings.preampDb, -EqSettings.MAX_DB, 6f, viewModel::setPreamp)
@@ -220,14 +209,12 @@ fun EqualizerScreen(onBack: () -> Unit, viewModel: EqualizerViewModel = hiltView
     }
     SwitchRow(stringResource(R.string.eq_limiter), stringResource(R.string.eq_limiter_desc), settings.limiter, viewModel::setLimiter, dim)
 
-    // 音量と左右 (EQがオフでも効く)
-    // 上のスイッチの行は下に余白を持つので、そのぶん詰めて「トーン」の上と同じ間隔にする
+    // 上のスイッチの行が下に余白を持つぶん詰めて、「トーン」の上と同じ間隔にする
     SectionTitle(stringResource(R.string.eq_section_volume), stringResource(R.string.eq_section_volume_note), top = 4.dp)
     Row(Modifier.padding(horizontal = 16.dp).height(56.dp), verticalAlignment = Alignment.CenterVertically) {
       Text(stringResource(R.string.eq_balance), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(88.dp))
       ControlledSlider(
         value = settings.balance,
-        // 中央付近では中央に吸い付ける
         onValueChange = { v -> viewModel.setBalance(((v * 20).roundToInt() / 20f).let { if (abs(it) < 0.05f) 0f else it }) },
         valueRange = -1f..1f,
         modifier = Modifier.weight(1f),
@@ -241,7 +228,6 @@ fun EqualizerScreen(onBack: () -> Unit, viewModel: EqualizerViewModel = hiltView
       )
     }
     SwitchRow(stringResource(R.string.eq_mono), null, settings.mono, viewModel::setMono, Modifier)
-    // 3択のボタンは横幅が要るので、名前の下に並べる
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)) {
       Text(stringResource(R.string.replay_gain), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(bottom = 8.dp))
       SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -285,7 +271,6 @@ fun EqualizerScreen(onBack: () -> Unit, viewModel: EqualizerViewModel = hiltView
   }
 }
 
-/** 全体の周波数特性のカーブ (20Hz ~ 20kHz、±15dB) */
 @Composable
 private fun ResponseCurve(settings: EqSettings, modifier: Modifier) {
   val accent = MaterialTheme.colorScheme.primary
@@ -312,12 +297,11 @@ private fun ResponseCurve(settings: EqSettings, modifier: Modifier) {
   }
 }
 
-/** 幅の見積もりに使う、いちばん長い [formatDb] の表記 */
 private const val WIDEST_BAND_LABEL = "+00.0dB"
 
 /**
- * 10本のバンドごとの dB の表示。1本の幅に収まらない表記があると、折り返して行が増え、
- * 下のスライダー (残りの高さを使う) が縮んで、全体がずれる。そのため、いちばん長い表記が1行に収まる大きさにして、折り返さない
+ * 折り返すと、下のスライダー (残りの高さを使う) が縮んで全体がずれる。
+ * そのため、いちばん長い表記が1本の幅の1行に収まる大きさにする
  */
 @Composable
 private fun BandDbLabels(bands: List<Float>, color: Color) {
@@ -343,7 +327,6 @@ private fun BandDbLabels(bands: List<Float>, color: Color) {
   }
 }
 
-/** 10本の縦スライダー。つまみを掴んで動かし、そのまま横に動かすと、通ったバンドを続けて設定できる */
 @Composable
 private fun BandSliders(settings: EqSettings, onChange: (Int, Float) -> Unit, modifier: Modifier) {
   val scheme = MaterialTheme.colorScheme
@@ -362,13 +345,13 @@ private fun BandSliders(settings: EqSettings, onChange: (Int, Float) -> Unit, mo
           fun bandAt(x: Float) = ((x / size.width) * 10).toInt().coerceIn(0, 9)
           fun dbAt(y: Float): Float {
             val v = (max - (y / size.height) * 2 * max).coerceIn(-max, max)
-            return (v * 2).roundToInt() / 2f // 0.5dB刻み
+            return (v * 2).roundToInt() / 2f
           }
           fun yOf(db: Float) = size.height / 2 - (db / max) * (size.height / 2)
           val grabRange = 24.dp.toPx()
           awaitEachGesture {
             val down = awaitFirstDown()
-            // つまみの近くを触ったときだけ動かす。ほかの場所は画面のスクロールに回す
+            // つまみの近く以外は、画面のスクロールに回す
             val grab = down.position.y - yOf(current.bands[bandAt(down.position.x)])
             if (kotlin.math.abs(grab) > grabRange) return@awaitEachGesture
             down.consume()
@@ -376,7 +359,7 @@ private fun BandSliders(settings: EqSettings, onChange: (Int, Float) -> Unit, mo
               val event = awaitPointerEvent()
               val change = event.changes.firstOrNull { it.id == down.id } ?: break
               if (!change.pressed) break
-              // 掴んだ位置のずれを保ったまま動かす (触っただけでは値が飛ばない)
+              // 触っただけで値が飛ばないよう、掴んだ位置のずれを保つ
               val band = bandAt(change.position.x)
               val db = dbAt(change.position.y - grab)
               if (current.bands[band] != db) onChange(band, db)
@@ -423,7 +406,6 @@ private fun BandSliders(settings: EqSettings, onChange: (Int, Float) -> Unit, mo
   }
 }
 
-/** 見出し。[note]は見出しの横に小さく出す補足 */
 @Composable
 private fun SectionTitle(title: String, note: String?, top: Dp = 20.dp) {
   Row(Modifier.padding(start = 16.dp, end = 16.dp, top = top, bottom = 4.dp), verticalAlignment = Alignment.Bottom) {
@@ -434,7 +416,6 @@ private fun SectionTitle(title: String, note: String?, top: Dp = 20.dp) {
   }
 }
 
-/** 名前と短い説明、スイッチの1行 */
 @Composable
 private fun SwitchRow(title: String, desc: String?, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier) {
   Row(

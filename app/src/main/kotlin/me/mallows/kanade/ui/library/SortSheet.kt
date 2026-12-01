@@ -26,7 +26,6 @@ import me.mallows.kanade.R
 import me.mallows.kanade.core.data.settings.SortSetting
 import me.mallows.kanade.ui.common.rememberFullSheetState
 
-/** ソート条件を選ぶシート */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <S : SortOption<*>> SortSheet(

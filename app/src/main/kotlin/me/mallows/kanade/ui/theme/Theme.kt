@@ -29,7 +29,6 @@ private val DarkColors = darkColorScheme(
   inversePrimary = InverseAccent,
 )
 
-/** ダーク基調のテーマ (ダークだけ)。アクセントカラーは再生中のアートワークに合わせて後から変える予定 */
 @Composable
 fun KanadeTheme(content: @Composable () -> Unit) {
   MaterialTheme(

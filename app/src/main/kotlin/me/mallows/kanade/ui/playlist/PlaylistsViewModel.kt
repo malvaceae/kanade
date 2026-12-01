@@ -22,18 +22,15 @@ import me.mallows.kanade.core.data.db.PlaylistSummary
 import me.mallows.kanade.core.data.playlist.DeletedPlaylist
 import me.mallows.kanade.core.data.playlist.PlaylistRepository
 
-/** プレイリストの一覧・作成・曲の追加 */
 @HiltViewModel
 class PlaylistsViewModel @Inject constructor(
   private val repository: PlaylistRepository,
   private val settings: SettingsRepository,
 ) : ViewModel() {
 
-  /** 一覧の並べ方 (nullは既定の名前順) */
   val sort: StateFlow<SortSetting?> =
     settings.sort(SortCategory.PLAYLISTS).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-  /** null は読み込み前 */
   val playlists: StateFlow<List<PlaylistSummary>?> =
     combine(repository.playlists, settings.sort(SortCategory.PLAYLISTS)) { list, sort ->
       list.sortedWith(sort, PlaylistListSort.entries.toTypedArray(), PlaylistListSort.NAME)
@@ -45,7 +42,6 @@ class PlaylistsViewModel @Inject constructor(
 
   suspend fun create(name: String): Long = repository.create(name.trim())
 
-  /** プレイリストの曲 (保存された順) */
   suspend fun tracks(id: Long): List<TrackEntity> = repository.items(id).first().map { it.track }
   suspend fun delete(id: Long) = repository.delete(id)
   suspend fun restore(deleted: DeletedPlaylist) = repository.restore(deleted)

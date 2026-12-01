@@ -23,7 +23,6 @@ import me.mallows.kanade.R
 import me.mallows.kanade.core.domain.lyrics.Lyrics
 import me.mallows.kanade.ui.common.rememberFullSheetState
 
-/** 歌詞。時刻付きなら今の行を強調して追いかけ、行を押すとその位置へ移る */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LyricsSheet(title: String?, lyrics: Lyrics, positionMs: Long, onSeek: (Long) -> Unit, onDismiss: () -> Unit) {

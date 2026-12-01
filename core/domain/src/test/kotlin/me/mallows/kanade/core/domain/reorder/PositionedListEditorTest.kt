@@ -7,19 +7,15 @@ import org.junit.Test
 
 class PositionedListEditorTest {
 
-  /** id = 1..n、並び順の値 = 1.0..n */
   private fun list(n: Int) = (1..n).map { Positioned(it.toLong(), it.toDouble()) }
 
   private fun ids(vararg v: Long) = v.toSet()
 
-  /** 結果の値を適用した並びと、結果の order が一致することを確かめる */
   private fun assertConsistent(items: List<Positioned>, result: ReorderResult) {
     val applied = PositionedListEditor.apply(items, result.changes)
     assertEquals(result.order, applied.map { it.id })
     assertEquals(items.map { it.id }.toSet(), applied.map { it.id }.toSet())
-    // 並び順の値に重複がない
     assertEquals(applied.size, applied.map { it.position }.toSet().size)
-    // 元に戻すと元の並びになる
     val undone = PositionedListEditor.apply(applied, result.previous)
     assertEquals(items.map { it.id }, undone.map { it.id })
   }
@@ -97,7 +93,6 @@ class PositionedListEditorTest {
     val items = list(6)
     val r = PositionedListEditor.reverse(items, ids(2, 3, 5))
     assertEquals(listOf(1L, 5, 3, 4, 2, 6), r.order)
-    // 真ん中の3は位置が変わらない
     assertEquals(setOf(2L, 5L), r.changes.keys)
     assertConsistent(items, r)
   }

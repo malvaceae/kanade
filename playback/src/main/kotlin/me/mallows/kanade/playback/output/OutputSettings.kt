@@ -13,18 +13,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/** 出力の設定 */
 @Singleton
 class OutputSettings @Inject constructor(private val dataStore: DataStore<Preferences>) {
 
-  /** USB DACへビットパーフェクトで出す (Android 14以降) */
   val bitPerfect: Flow<Boolean> = dataStore.data.map { it[BIT_PERFECT] ?: false }.distinctUntilChanged()
 
   suspend fun setBitPerfect(enabled: Boolean) {
     dataStore.edit { it[BIT_PERFECT] = enabled }
   }
 
-  /** ReplayGain (曲ごとの音量の補正) の使い方 */
   val replayGain: Flow<ReplayGainMode> = dataStore.data
     .map { p -> p[REPLAY_GAIN]?.let { runCatching { ReplayGainMode.valueOf(it) }.getOrNull() } ?: ReplayGainMode.OFF }
     .distinctUntilChanged()
@@ -33,7 +30,6 @@ class OutputSettings @Inject constructor(private val dataStore: DataStore<Prefer
     dataStore.edit { it[REPLAY_GAIN] = mode.name }
   }
 
-  /** 再生速度 (アプリを開き直しても保つ) */
   val speed: Flow<Float> = dataStore.data.map { it[SPEED] ?: 1f }.distinctUntilChanged()
 
   suspend fun setSpeed(speed: Float) {

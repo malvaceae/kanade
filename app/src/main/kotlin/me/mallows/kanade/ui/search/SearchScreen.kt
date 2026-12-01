@@ -67,7 +67,6 @@ class SearchViewModel @Inject constructor(
 
   val query: StateFlow<String> = savedState.getStateFlow("query", "")
 
-  /** 入力が止まって0.25秒後に検索する。空のときは何も出さない */
   val results: StateFlow<List<TrackEntity>> = query
     .debounce(250)
     .flatMapLatest { q -> if (q.isBlank()) flowOf(emptyList()) else library.search(q.trim()) }
@@ -78,7 +77,6 @@ class SearchViewModel @Inject constructor(
   }
 }
 
-/** タイトル・アーティスト・アルバムを横断して探す */
 @Composable
 fun SearchScreen(
   playingMediaStoreId: Long?,
@@ -91,10 +89,8 @@ fun SearchScreen(
   val results by viewModel.results.collectAsStateWithLifecycle()
   val focus = remember { FocusRequester() }
   LaunchedEffect(Unit) { focus.requestFocus() }
-  // 文字列だけを渡すと、別の画面から戻って組み直されたとき、カーソルが先頭に戻る。
-  // カーソルの位置も一緒に持ち、画面を離れても保つ。初めは末尾に置く (続けて書き足せるように)。
-  // 入力欄が文字の唯一の持ち主で、ViewModelの[query] (検索の結果に使う) へは一方向に流すだけにする。
-  // ViewModelの値で入力欄を上書きすると、値が1歩遅れて届く間に、いま打った文字 (変換中の文字を含む) を消してしまう
+  // 文字列だけを持つと、別の画面から戻って組み直されたときにカーソルが先頭に戻るので、`TextFieldValue` で持つ。
+  // ViewModelの値で入力欄を上書きしない。値が1歩遅れて届く間に、打った文字 (変換中を含む) が消える
   var field by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
 
   Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -103,7 +99,6 @@ fun SearchScreen(
       TextField(
         value = field,
         onValueChange = { field = it; viewModel.setQuery(it.text) },
-        // 案内は1行に収める (狭い画面では末尾を省く)
         placeholder = { Text(stringResource(R.string.search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         singleLine = true,
         modifier = Modifier.weight(1f).focusRequester(focus),
@@ -132,7 +127,6 @@ fun SearchScreen(
         tracks = results,
         playingMediaStoreId = playingMediaStoreId,
         actions = actions,
-        // キーボードが出ている間は、最後の曲までキーボードの上にスクロールできるようにする
         bottomPadding = maxOf(bottomPadding, WindowInsets.ime.asPaddingValues().calculateBottomPadding() + 16.dp),
         source = PlaySource("search:$query", stringResource(R.string.action_search)),
         header = { ListHeader(stringResource(R.string.library_summary, results.size, (results.sumOf { it.durationMs } / 60_000).toInt())) },

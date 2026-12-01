@@ -8,10 +8,7 @@ import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
 import me.mallows.kanade.audio.ReplayGain
 
-/**
- * 音源の形式に付いたタグからReplayGainを読む。
- * FLAC・Oggは Vorbisコメント、MP3は ID3のTXXX、MP4 (AAC・ALAC) は iTunesの独自項目に書かれる。
- */
+/** FLAC・OggはVorbisコメント、MP3はID3のTXXX、MP4は `InternalFrame` (iTunesの独自項目) から読む */
 @OptIn(UnstableApi::class)
 fun replayGainOf(format: Format?): ReplayGain {
   val metadata = format?.metadata ?: return ReplayGain()

@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import me.mallows.kanade.R
 import me.mallows.kanade.ui.icons.KanadeIcons
 
-/** 画面下の固定のメニューの行き先 */
 enum class NavItem(val icon: ImageVector, val label: Int) {
   LIBRARY(KanadeIcons.Grid, R.string.library_title),
   EQUALIZER(KanadeIcons.Equalizer, R.string.eq_title),
@@ -41,26 +40,19 @@ enum class NavItem(val icon: ImageVector, val label: Int) {
   QUEUE(KanadeIcons.Queue, R.string.queue_title),
 }
 
-/** 画面下の固定のメニューの高さ (ナビゲーションバーの分は含まない) */
 val AppNavBarHeight = 56.dp
 
-/** 横向きのときに画面の左に出す縦のメニューの幅 (切り欠きやナビゲーションバーの分は含まない) */
 val AppNavRailWidth = 72.dp
 
-/**
- * 画面下の固定のメニュー。どの画面からでもライブラリ・EQ・検索・再生キューへ移れる。
- * Powerampと同じく、アイコンだけを並べる (名前は読み上げ用)
- */
 @Composable
 fun AppNavBar(selected: NavItem?, onSelect: (NavItem) -> Unit, modifier: Modifier = Modifier) {
   Row(
     modifier = modifier
       .fillMaxWidth()
-      // 背景の色が付いている下の余白 (ナビゲーションバーの分) を押しても、背後の画面が反応しないようにする
       .blockTouches()
       .background(MaterialTheme.colorScheme.surfaceContainer)
       .navigationBarsPadding()
-      // 横向きの切り欠きを避ける (背景は画面の幅いっぱいのまま、アイコンだけ内側に寄せる)
+      // 背景は幅いっぱいのまま、アイコンだけ切り欠きを避ける
       .windowInsetsPadding(WindowInsets.horizontalSafe)
       .height(AppNavBarHeight)
       .padding(horizontal = 8.dp)
@@ -73,21 +65,15 @@ fun AppNavBar(selected: NavItem?, onSelect: (NavItem) -> Unit, modifier: Modifie
   }
 }
 
-/**
- * 横向きのときに、画面の左に出す固定のメニュー (下のメニューと同じ行き先を、縦に並べる)。
- * 横向きは縦の高さが足りないので、下のメニューの代わりに、横の余裕を使う。
- * 背景は画面の左端 (切り欠きの下) まで塗り、アイコンだけを切り欠きやナビゲーションバーの内側に置く
- */
 @Composable
 fun AppNavRail(selected: NavItem?, onSelect: (NavItem) -> Unit, modifier: Modifier = Modifier) {
   Column(
     modifier = modifier
       .fillMaxHeight()
-      // 背景の色が付いている余白 (切り欠きの分など) を押しても、背後の画面が反応しないようにする
       .blockTouches()
       .background(MaterialTheme.colorScheme.surfaceContainer)
       .windowInsetsPadding(WindowInsets.horizontalSafe.only(WindowInsetsSides.Start))
-      // 上下はシステムバーだけを避ける (キーボードの分は避けない。縦向きの下のメニューと同じく、キーボードが重なって隠す)
+      // キーボードの分は避けない (下のメニューと同じく、キーボードの下に隠す)
       .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Vertical))
       .width(AppNavRailWidth)
       .selectableGroup(),
@@ -100,7 +86,6 @@ fun AppNavRail(selected: NavItem?, onSelect: (NavItem) -> Unit, modifier: Modifi
   }
 }
 
-/** 固定のメニューのアイコン1つ。下のメニューと縦のメニューで共通 */
 @Composable
 private fun NavItemButton(item: NavItem, selected: Boolean, onSelect: (NavItem) -> Unit, modifier: Modifier = Modifier) {
   val label = stringResource(item.label)

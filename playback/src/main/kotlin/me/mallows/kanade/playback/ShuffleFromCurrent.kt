@@ -9,9 +9,8 @@ import androidx.media3.exoplayer.source.ShuffleOrder
 import kotlin.random.Random
 
 /**
- * シャッフルの順を、今の曲を先頭にして作り直す。
- * Media3は、シャッフルをオンにしても今の曲を先頭にせず、元から決まっているランダムな順をそのまま使う。
- * 今の曲が順の途中にあると、それより前に来る曲はリピートなしでは流れないため、作り直す。
+ * Media3はシャッフルをオンにしても今の曲を先頭にしないので、今の曲より前に来る曲がリピートなしでは流れない。
+ * そのため、今の曲を先頭にして作り直す。
  */
 @OptIn(UnstableApi::class)
 fun ExoPlayer.shuffleFromCurrent() {
@@ -23,10 +22,8 @@ fun ExoPlayer.shuffleFromCurrent() {
 }
 
 /**
- * シャッフルをオンにしたときと、シャッフル中に曲の並びを入れ替えたとき (一覧から再生を始めたときなど) に、
- * 今の曲を先頭にしたシャッフルの順にする。キューへの追加では作り直さない (今のランダムな順を保つ)。
- * 全曲リピート中は、順の最後の曲が始まったときに、その曲を先頭にして順を作り直す。
- * 次の周の順は、最初の曲から最後の曲までランダムになる (一周して戻ってから作り直すと、戻った先の曲が毎周同じになるため)
+ * キューへの追加では作り直さない (今のランダムな順を保つ)。
+ * 全曲リピートでは、順の最後の曲が始まったときに作り直す (一周して戻ってからだと、戻った先の曲が毎周同じになる)
  */
 @OptIn(UnstableApi::class)
 fun ExoPlayer.keepShuffleFromCurrent() {
@@ -44,7 +41,6 @@ fun ExoPlayer.keepShuffleFromCurrent() {
       if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) shuffleFromCurrent() else reshuffleAtLast()
     }
 
-    /** 全曲リピートのシャッフル中に、順の最後の曲になったら、その曲を先頭にして次の周の順を作り直す */
     fun reshuffleAtLast() {
       if (!shuffleModeEnabled || repeatMode != Player.REPEAT_MODE_ALL || mediaItemCount <= 2) return
       val timeline = currentTimeline

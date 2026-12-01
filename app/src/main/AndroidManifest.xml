@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 音楽・動画ファイルの読み取り: Android 12までは READ_EXTERNAL_STORAGE、13以降は READ_MEDIA_AUDIO・READ_MEDIA_VIDEO -->
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-    <!-- 再生中の通知 (Android 13以降) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
@@ -19,10 +17,7 @@
         android:supportsRtl="true"
         android:windowSoftInputMode="adjustResize"
         android:theme="@style/Theme.Kanade">
-        <!--
-            launchMode=singleTask: ファイラーなどから開かれたとき、呼んだアプリのタスクの上に新しい画面を作らず、
-            起動中のKanadeがあればそちらを前面に出して、新しい Intent を渡す (KanadeActivity.onNewIntent)。なければ、Kanade自身のタスクで開く
-        -->
+        <!-- singleTask: ファイラーなどから開かれたとき、呼んだアプリのタスクに重ねず、起動中のKanadeへIntentを渡す -->
         <activity
             android:name=".KanadeActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
@@ -30,10 +25,9 @@
             android:launchMode="singleTask" />
 
         <!--
-            アプリのアイコンは、アプリ内で切り替えられる (AppIcon.kt)。アイコンごとに入り口 (activity-alias) を置き、
-            選んだものだけを有効にする。G (ヘッドホン) の入り口は、前からの入り口の名前 (.MainActivity) のままにして、
-            更新してもホーム画面に置いたアイコンが消えないようにする。
-            DEFAULT は、通知から開くとき (PlaybackService) に、今有効な入り口を探せるようにするためのもの
+            アイコンごとの入り口で、選んだものだけを有効にする (AppIcon.kt)。
+            最初の入り口は前からの名前 (.MainActivity) のままにして、更新でホーム画面のアイコンが消えないようにする。
+            DEFAULTは、通知から開くとき (PlaybackService) に有効な入り口を探すためのもの
         -->
         <activity-alias
             android:name=".MainActivity"
@@ -74,10 +68,8 @@
         </activity-alias>
 
         <!--
-            ファイラーなどの「このアプリで開く」に出すための入り口 (ACTION_VIEW)。アプリのアイコンの切り替え (上の3つ) とは別で、
-            いつも有効にしておく。ランチャーには出さないので、MAINもLAUNCHERも付けない。
-            ライブラリに入っていない音声・動画ファイルも、渡されたURIから直接再生する (KanadeActivity.openExternal)。
-            file:// は古いファイラー用 (Android 7.0以降は、アプリ間でfile://を渡せない)
+            「このアプリで開く」用の入り口。アイコンの切り替えとは別に、いつも有効にしておく。
+            file://は古いファイラー用 (Android 7.0以降は、アプリ間でfile://を渡せない)
         -->
         <activity-alias
             android:name=".OpenMedia"

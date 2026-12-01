@@ -10,23 +10,17 @@ import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
-/** 曲ごとの再生回数と、最後に再生した日時 */
 @Entity(tableName = "play_stats")
 data class PlayStatsEntity(
   @PrimaryKey @ColumnInfo(name = "media_store_id") val mediaStoreId: Long,
   @ColumnInfo(name = "play_count") val playCount: Int,
-  /** エポックミリ秒 */
   @ColumnInfo(name = "last_played_at") val lastPlayedAt: Long,
 )
 
 @Dao
 interface PlayStatsDao {
 
-  /**
-   * 1回再生したことを記録する。
-   * 「INSERT ... ON CONFLICT DO UPDATE」(upsert) はSQLite 3.24以降 (Android 11以降) でしか動かないので、
-   * 更新を試し、なければ (初めての再生なら) 足す、の2段にして、1つの処理 (トランザクション) にまとめる
-   */
+  /** `ON CONFLICT DO UPDATE` はSQLite 3.24以降 (Android 11以降) でしか動かないので、更新して0件なら足す */
   @Transaction
   suspend fun recordPlay(mediaStoreId: Long, now: Long) {
     if (incrementPlay(mediaStoreId, now) == 0) insertFirstPlay(PlayStatsEntity(mediaStoreId, 1, now))

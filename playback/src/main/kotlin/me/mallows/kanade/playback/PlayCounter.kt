@@ -9,10 +9,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import me.mallows.kanade.core.data.db.PlayStatsDao
 
-/**
- * 再生回数を数える。曲を30秒または半分以上 (短い方) 聴いたら1回とし、1回の再生では1度だけ数える。
- * 聴いた時間は再生中の経過で数えるため、シークで飛ばした分は含めない。
- */
 class PlayCounter(
   private val dao: PlayStatsDao,
   private val scope: CoroutineScope,
@@ -32,7 +28,6 @@ class PlayCounter(
   }
 
   override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-    // 同じ曲のリピートも、新しい1回として数える
     start(mediaItem)
   }
 

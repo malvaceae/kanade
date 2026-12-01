@@ -2,13 +2,10 @@ package me.mallows.kanade.core.domain.m3u
 
 import java.net.URLDecoder
 
-/** M3U・M3U8のプレイリストの1曲 */
 data class M3uEntry(val path: String, val durationSec: Long? = null, val title: String? = null)
 
-/** M3U・M3U8の読み書き */
 object M3u {
 
-  /** 本文を読む。`#EXTINF` 以外の `#` で始まる行と空行は飛ばす */
   fun parse(text: String): List<M3uEntry> {
     val entries = mutableListOf<M3uEntry>()
     var duration: Long? = null
@@ -34,7 +31,6 @@ object M3u {
     return entries
   }
 
-  /** M3U8 (UTF-8) の本文を作る */
   fun format(entries: List<M3uEntry>): String = buildString {
     append("#EXTM3U\n")
     for (e in entries) {
@@ -44,11 +40,7 @@ object M3u {
   }
 }
 
-/**
- * プレイリストに書かれたパスを、端末内の曲に結びつける。
- * 書き出した端末とフォルダの位置が違ってもよいよう、ファイル名で探し、
- * 同じ名前が複数あれば、フォルダの並びが後ろから最も長く一致するものを選ぶ。
- */
+/** 書き出した端末とフォルダの位置が違ってもよいよう、ファイル名で探し、同名ならフォルダが後ろから最も長く一致するものを選ぶ */
 class PathMatcher<T>(files: List<Pair<T, String>>) {
 
   private val byName: Map<String, List<Pair<T, List<String>>>> = files
@@ -71,7 +63,6 @@ class PathMatcher<T>(files: List<Pair<T, String>>) {
   }
 
   companion object {
-    /** 区切りをそろえ、大文字と小文字を区別せずに比べるための部品に分ける */
     fun segments(path: String): List<String> {
       var p = path.trim().removePrefix("file://")
       if ('%' in p) p = runCatching { URLDecoder.decode(p.replace("+", "%2B"), "UTF-8") }.getOrDefault(p)

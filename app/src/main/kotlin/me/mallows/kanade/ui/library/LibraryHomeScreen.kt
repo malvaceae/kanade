@@ -91,7 +91,6 @@ import me.mallows.kanade.ui.icons.KanadeIcons
 import me.mallows.kanade.ui.selection.SelectableTrackList
 import me.mallows.kanade.ui.selection.TrackActions
 
-/** ライブラリのホームに並べる項目 */
 enum class LibraryTab(@param:StringRes val label: Int, val icon: ImageVector) {
   TRACKS(R.string.tab_tracks, KanadeIcons.MusicNote),
   ALBUMS(R.string.tab_albums, KanadeIcons.Album),
@@ -105,7 +104,6 @@ enum class LibraryTab(@param:StringRes val label: Int, val icon: ImageVector) {
   MOST_PLAYED(R.string.smart_most_played, KanadeIcons.Repeat),
 }
 
-/** ライブラリのホーム。すべての曲・アルバム・アーティストなどの項目を並べ、押すとそれぞれの一覧を開く */
 @Composable
 fun LibraryHomeScreen(
   onOpen: (tab: LibraryTab, title: String) -> Unit,
@@ -198,7 +196,6 @@ fun LibraryHomeScreen(
   }
 }
 
-/** ホームの1項目 */
 @Composable
 private fun MenuRow(icon: ImageVector, title: String, count: String?, onClick: () -> Unit) {
   Row(
@@ -217,7 +214,6 @@ private fun MenuRow(icon: ImageVector, title: String, count: String?, onClick: (
   }
 }
 
-/** ホームの項目 (すべての曲・アルバム・アーティスト・フォルダ・ジャンル・プレイリスト) の一覧 */
 @Composable
 fun CategoryScreen(
   category: LibraryTab,
@@ -227,11 +223,9 @@ fun CategoryScreen(
   onBack: () -> Unit,
   playlists: @Composable (bottomPadding: Dp) -> Unit,
   bottomPadding: Dp,
-  /** 曲がないときの「フォルダを選ぶ」 */
   onScanFolders: () -> Unit,
   viewModel: LibraryViewModel = hiltViewModel(),
 ) {
-  // すべての曲の並べ替えは、題名の行に置く (件数の行は再生ボタンなどで埋まっているため。プレイリストの中の画面と同じ置き方)
   val trackSort by viewModel.trackSort.collectAsStateWithLifecycle()
   var showTrackSort by rememberSaveable { mutableStateOf(false) }
   Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -252,7 +246,6 @@ fun CategoryScreen(
         LibraryTab.FOLDERS -> GroupsTab(viewModel, GroupKind.FOLDER, onOpenGroup, actions, bottomPadding)
         LibraryTab.GENRES -> GroupsTab(viewModel, GroupKind.GENRE, onOpenGroup, actions, bottomPadding)
         LibraryTab.PLAYLISTS -> playlists(bottomPadding)
-        // キューと自動のリストは、それぞれの画面で開く
         else -> Unit
       }
     }
@@ -279,7 +272,6 @@ private fun TracksTab(viewModel: LibraryViewModel, playingId: Long?, actions: Tr
       bottomPadding = bottomPadding,
       source = source,
       header = {
-        // ほかの曲の一覧 (アルバム・プレイリストなど) と同じく、シャッフル再生と再生のボタンを置く
         ListHeader(stringResource(R.string.library_summary, list.size, (list.sumOf { it.durationMs } / 60_000).toInt())) {
           FilledTonalIconButton(onClick = { actions.shufflePlay(list, source) }, shape = CircleShape) {
             Icon(KanadeIcons.Shuffle, contentDescription = stringResource(R.string.action_shuffle_play), modifier = Modifier.size(20.dp))
@@ -324,7 +316,6 @@ private fun AlbumsTab(viewModel: LibraryViewModel, onOpen: (GroupKind, String?, 
   }
 }
 
-/** アルバムの格子と一覧を切り替えるボタン */
 @Composable
 fun AlbumViewToggle(grid: Boolean, onClick: () -> Unit) {
   IconButton(onClick = onClick) {
@@ -348,20 +339,17 @@ private fun GroupsTab(viewModel: LibraryViewModel, kind: GroupKind, onOpen: (Gro
     }
   )
   val listState = rememberLazyListState()
-  // 見出し (件数と並べ替えのボタン)。一覧の先頭の項目と、読み進めたあとに重ねて出す側の、両方で使う
   val groupHeader: @Composable () -> Unit = {
     ListHeader(pluralStringResource(R.plurals.item_count, list.size, list.size)) {
       SortButton(sort != null) { showSort = true }
     }
   }
-  // 読み進めると見出しは画面の外へ出る。少し上へ戻すだけで呼び出せるようにする (曲の一覧と同じ)
   val quickReturn = rememberQuickReturnState(listState)
   Box(Modifier.fillMaxSize().nestedScroll(quickReturn.connection)) {
   val haptic = LocalHapticFeedback.current
   LazyColumn(
     state = listState,
     contentPadding = PaddingValues(bottom = maxOf(bottomPadding, SelectionBottomBarClearance + navigationBarHeight())),
-    // 長押ししたまま指を動かすと、通った項目までをまとめて選ぶ (曲の一覧と同じ)
     modifier = Modifier.dragToSelect(
       state = listState,
       keys = list.map { it.name ?: "" },
@@ -384,7 +372,6 @@ private fun GroupsTab(viewModel: LibraryViewModel, kind: GroupKind, onOpen: (Gro
       )
     }
   }
-  // 選択中は、上のバーが見出しの位置に出るので、重ねない
   QuickReturnHeader(quickReturn, enabled = !selecting, content = groupHeader)
   if (!selecting) {
     FastScroller(
@@ -418,10 +405,7 @@ private fun GroupsTab(viewModel: LibraryViewModel, kind: GroupKind, onOpen: (Gro
   }
 }
 
-/**
- * フォルダは「Music/Album/」を「Music › Album」のように見せる。nameは「ボリューム名:フォルダ」。
- * 内部ストレージ以外 (SDカードなど) は、先頭にストレージの名前を付ける
- */
+/** フォルダのnameは「ボリューム名:Music/Album/」の形 */
 private fun GroupSummary.displayName(kind: GroupKind, volumeLabels: Map<String, String>): String? {
   if (kind != GroupKind.FOLDER) return name
   val key = name ?: return null
@@ -457,7 +441,6 @@ fun Loading() {
   Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
 }
 
-/** ライブラリが空のとき。理由と、次にすること (フォルダを選ぶ・再スキャン) をボタンで出す */
 @Composable
 private fun Empty(onScanFolders: () -> Unit, onRescan: () -> Unit) {
   Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center) {

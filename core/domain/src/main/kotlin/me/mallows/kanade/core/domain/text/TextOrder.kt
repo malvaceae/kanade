@@ -4,21 +4,16 @@ import java.text.Collator
 import java.text.Normalizer
 import java.util.Locale
 
-/**
- * 曲名などの並べ方。文字コード順に近い「数字・記号 → 英字 → かな → 漢字 → その他」の順に分け、
- * 同じ種類の中は日本語の照合順序で並べる (かなとカナ、英字の大小、全角と半角は区別しない)。
- */
 object TextOrder : Comparator<String> {
 
   private val collator: Collator = Collator.getInstance(Locale.JAPANESE).apply {
     strength = Collator.SECONDARY
-    // Androidでは FULL_DECOMPOSITION が使えないので、全角・半角は比べる前に NFKC でそろえる
+    // Androidでは `FULL_DECOMPOSITION` が使えないので、全角・半角は比べる前にNFKCでそろえる
     decomposition = Collator.CANONICAL_DECOMPOSITION
   }
 
   private fun normalize(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFKC)
 
-  /** 先頭の文字の種類 (小さいほど前) */
   fun groupOf(text: String): Int {
     val c = text.trimStart().firstOrNull() ?: return 0
     val block = Character.UnicodeBlock.of(c)
@@ -36,7 +31,6 @@ object TextOrder : Comparator<String> {
     }
   }
 
-  /** ラテン文字か (英字・アクセント付き・全角の英字など)。文字の種類は`isLetter()`で絞ってから呼ぶ */
   private fun isLatin(c: Char): Boolean = Character.UnicodeScript.of(c.code) == Character.UnicodeScript.LATIN
 
   override fun compare(a: String, b: String): Int {

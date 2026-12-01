@@ -9,14 +9,12 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
 
-/** 再生キューの1曲 (並び順つき) */
 @Entity(tableName = "playback_queue")
 data class QueueItemEntity(
   @PrimaryKey val position: Int,
   @ColumnInfo(name = "media_store_id") val mediaStoreId: Long,
 )
 
-/** 再生キュー以外の再生状態。1行だけ持つ */
 @Entity(tableName = "playback_state")
 data class PlaybackStateEntity(
   @PrimaryKey val id: Int = 1,
@@ -44,7 +42,6 @@ interface PlaybackStateDao {
   @Upsert
   suspend fun upsertState(state: PlaybackStateEntity)
 
-  /** キューごと保存する */
   @Transaction
   suspend fun saveAll(mediaStoreIds: List<Long>, state: PlaybackStateEntity) {
     clearQueue()

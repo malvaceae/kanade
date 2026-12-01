@@ -72,7 +72,6 @@ class ArtistDetailViewModel @AssistedInject constructor(
   val albums: StateFlow<List<AlbumSummary>?> =
     library.artistAlbums(key.name).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-  /** アーティストの全曲 (アルバムの順)。再生・シャッフルに使う */
   val tracks: StateFlow<List<TrackEntity>?> =
     library.groupTracks(GroupKind.ARTIST, key.name).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -82,7 +81,6 @@ class ArtistDetailViewModel @AssistedInject constructor(
   }
 }
 
-/** アーティストのアルバムの一覧。上の「再生」「シャッフル」でアーティストの全曲を流す */
 @Composable
 fun ArtistDetailScreen(
   key: ArtistDetail,
@@ -98,7 +96,6 @@ fun ArtistDetailScreen(
 ) {
   val albums by viewModel.albums.collectAsStateWithLifecycle()
   val tracks by viewModel.tracks.collectAsStateWithLifecycle()
-  // 格子か一覧かは、ライブラリのアルバムと同じ設定を使う
   val grid by library.albumGrid.collectAsStateWithLifecycle()
   val sort by library.artistAlbumSort.collectAsStateWithLifecycle()
   var showSort by rememberSaveable { mutableStateOf(false) }
@@ -112,7 +109,6 @@ fun ArtistDetailScreen(
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.weight(1f).padding(start = 4.dp, end = 12.dp),
       )
-      // プレイリストの画面と同じく、見せ方の操作は題名の行に置く
       AlbumViewToggle(grid) { library.setAlbumGrid(!grid) }
       SortButton(sort != null) { showSort = true }
     }
@@ -123,8 +119,7 @@ fun ArtistDetailScreen(
       AlbumCollection(
         albums = list,
         grid = grid,
-        // アーティストの画面ではアーティスト名がどれも同じなので、曲数だけを出す
-        // (発売年は入っていない曲が多く、出すと並びがそろわないため)
+        // アーティスト名はどれも同じで、発売年は入っていない曲が多くそろわないので、曲数だけを出す
         secondLine = { null },
         header = { modifier ->
           Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {

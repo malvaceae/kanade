@@ -1,6 +1,5 @@
 package me.mallows.kanade.core.data.db
 
-/** アルバムの一覧の1行 */
 data class AlbumSummary(
   val albumId: Long?,
   val album: String?,
@@ -13,7 +12,6 @@ data class AlbumSummary(
   val dateAdded: Long,
 )
 
-/** アーティスト・フォルダ・ジャンルなど、名前でまとめた一覧の1行 */
 data class GroupSummary(
   val name: String?,
   val trackCount: Int,

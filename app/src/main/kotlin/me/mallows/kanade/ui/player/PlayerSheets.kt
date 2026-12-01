@@ -26,7 +26,6 @@ import me.mallows.kanade.playback.PlayerState
 import me.mallows.kanade.ui.common.audioUri
 import me.mallows.kanade.ui.common.rememberFullSheetState
 
-/** スリープタイマーの時間を選ぶシート */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SleepTimerSheet(active: Boolean, onSet: (minutes: Int, endOfTrack: Boolean) -> Unit, onDismiss: () -> Unit) {
@@ -46,7 +45,6 @@ fun SleepTimerSheet(active: Boolean, onSet: (minutes: Int, endOfTrack: Boolean) 
   }
 }
 
-/** 再生速度を選ぶシート */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SpeedSheet(current: Float, onSet: (Float) -> Unit, onDismiss: () -> Unit) {
@@ -71,7 +69,6 @@ fun SpeedSheet(current: Float, onSet: (Float) -> Unit, onDismiss: () -> Unit) {
 
 private val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
 
-/** 「1.25x」のような表示 */
 fun speedLabel(speed: Float): String =
   (if (speed % 1f == 0f) "%.0f" else if ((speed * 10) % 1f == 0f) "%.1f" else "%.2f").format(speed) + "x"
 
@@ -84,10 +81,7 @@ private fun SheetText(text: String, onClick: () -> Unit) {
   )
 }
 
-/**
- * 曲の情報 (形式・サンプルレート・ビット深度など)。
- * [format]は、ファイルを読み終えたあとの値を渡す (読み込み中の表示を挟むと、行が増えて高さが変わり、ちらつくため)
- */
+/** [format]は読み終えたあとの値を渡す (読み込み中の表示を挟むと、高さが変わってちらつく) */
 @Composable
 fun TrackInfoDialog(state: PlayerState, format: TrackFormat, onDismiss: () -> Unit) {
   AlertDialog(

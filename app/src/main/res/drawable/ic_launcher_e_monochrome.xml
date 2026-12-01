@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- テーマアイコン (Android 13以降) 用の、寄り添う2羽と音符の影絵。単色では重なると塊になるので、2羽を少し離す -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

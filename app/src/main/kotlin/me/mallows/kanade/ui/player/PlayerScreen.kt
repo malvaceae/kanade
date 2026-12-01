@@ -92,18 +92,16 @@ import me.mallows.kanade.ui.common.audioUri
 import me.mallows.kanade.ui.common.formatDuration
 import me.mallows.kanade.ui.icons.KanadeIcons
 
-/** 再生中の曲の画面。アートワークが主役 */
 @Composable
 fun PlayerScreen(
   state: PlayerState,
   onClose: () -> Unit,
   onOpenQueue: () -> Unit,
-  /** 曲名とアーティストの行をタップしたとき。再生元の一覧を開く */
   onOpenSource: () -> Unit,
   onTogglePlay: () -> Unit,
   onNext: () -> Unit,
   onPrevious: () -> Unit,
-  /** アートワークを右へ払ったとき。「前へ」ボタンと違い、再生位置に関係なく前の曲へ移る */
+  /** 「前へ」ボタンと違い、再生位置に関係なく前の曲へ移る */
   onSwipePrevious: () -> Unit,
   onSeek: (Long) -> Unit,
   onToggleShuffle: () -> Unit,
@@ -111,22 +109,13 @@ fun PlayerScreen(
   sleep: PlayerConnection.Sleep,
   onSetSleep: (minutes: Int, endOfTrack: Boolean) -> Unit,
   onSetSpeed: (Float) -> Unit,
-  /** 動画の映像を出す面の取り付けと取り外し */
   onAttachVideo: (SurfaceView) -> Unit,
   onDetachVideo: (SurfaceView) -> Unit,
-  /** 全画面に入る・出るときの知らせ (全画面のあいだ、下のメニューを隠すため) */
   onFullscreenChange: (Boolean) -> Unit,
-  /**
-   * 横向きで、動画の全画面をやめて、左右に分けた画面 (映像と操作) で見ているか。
-   * 横向きの動画は、はじめは全画面で見る。全画面から出ると、画面を閉じずに、この表示になる
-   */
   landscapeInline: Boolean,
   onLandscapeInlineChange: (Boolean) -> Unit,
-  /** 今の動画の最初の映像が出たか。出るまでは、前の動画のコマが見えないよう、映像をカバーで覆う */
   videoReady: Boolean,
-  /** 今の動画の映像の縦横比。最初の映像が出るまでは0 (そのあいだは、前の縦横比のままにして、枠を跳ねさせない) */
   videoAspect: Float,
-  /** 再生元の一覧の名前 (分からなければアルバム名を出す) */
   sourceTitle: String?,
   lyrics: Lyrics?,
 ) {
@@ -134,7 +123,7 @@ fun PlayerScreen(
   var sheet by remember { mutableStateOf<String?>(null) }
   val target = rememberArtworkBackground(
     artworkData = state.artworkData,
-    // アートワークは曲が変わった少し後に届くことがあるので、データが変わるたびに作り直す
+    // アートワークは曲が変わった少し後に届くことがあるので、データをキーにする
     key = state.artworkData,
     fallback = scheme.background,
     base = scheme.background,
@@ -142,25 +131,22 @@ fun PlayerScreen(
   // 既定のばねの動きでは暗い色から明るい色へ急に変わって見えるので、時間をかけて移す
   val background by animateColorAsState(target, animationSpec = tween(700, easing = LinearOutSlowInEasing), label = "background")
 
-  // 動画の全画面。自分で選んだとき、または横向きのとき (横向きの動画は、はじめは全画面で見る。出たら[landscapeInline])
   var fullscreenChosen by rememberSaveable { mutableStateOf(false) }
   val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-  // 枠の縦横比。新しい動画の最初の映像が出るまで、前の縦横比のままにする
   var lastAspect by remember { mutableFloatStateOf(16f / 9f) }
-  // 映像の面が、今の枠の縦横比の大きさに変わり終えたか。変わる前に覆いを外すと、新しい映像が、前の大きさの面に一瞬出る
+  // 面が今の枠の縦横比に変わり終える前に覆いを外すと、新しい映像が前の大きさの面に一瞬出る
   var surfaceAspect by remember { mutableFloatStateOf(0f) }
   LaunchedEffect(videoAspect) { if (videoAspect > 0f) lastAspect = videoAspect }
   val frameAspect = if (videoAspect > 0f) videoAspect else lastAspect
   val surfaceSettled = surfaceAspect > 0f && kotlin.math.abs(surfaceAspect - frameAspect) <= frameAspect * 0.02f
   val showVideo = videoReady && surfaceSettled
-  // 全画面で見ていた動画が終わって音声に移ったら、選択を戻す (戻って動画になったとき、また全画面になるのを防ぐ)
+  // 音声に移ったら選択を戻す (あとで動画に戻ったとき、また全画面にならないよう)
   LaunchedEffect(state.isVideo, state.connected) { if (state.connected && !state.isVideo) fullscreenChosen = false }
   val fullscreen = state.isVideo && (fullscreenChosen || (landscape && !landscapeInline))
   DisposableEffect(fullscreen) {
     onFullscreenChange(fullscreen)
     onDispose { onFullscreenChange(false) }
   }
-  // アートワークや映像の領域を2回タップしたときの、10秒の移動 (全画面でも同じ)
   val skip = rememberDoubleTapSkip(state, onSeek, onNext)
   if (fullscreen) {
     VideoFullscreen(
@@ -175,7 +161,6 @@ fun PlayerScreen(
       onTogglePlay = onTogglePlay,
       onSeek = onSeek,
       onSkip = skip,
-      // 全画面をやめる。横向きでは、画面を閉じずに、左右に分けた画面 (映像と操作) にする (閉じるのは、そこの×から)
       onExit = {
         fullscreenChosen = false
         if (landscape) onLandscapeInlineChange(true)
@@ -184,7 +169,6 @@ fun PlayerScreen(
     return
   }
 
-  // 縦向きと横向きで、同じ部品を並べ替える。部品はここで1度だけ作り、並べ方だけを向きで変える
   val header: @Composable () -> Unit = {
     Row(
       modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp),
@@ -193,7 +177,6 @@ fun PlayerScreen(
       IconButton(onClick = onClose) {
         Icon(KanadeIcons.ChevronDown, contentDescription = stringResource(R.string.action_close), modifier = Modifier.size(26.dp))
       }
-      // 再生元の一覧の名前。タップすると、曲名とアーティストの行と同じく、その一覧へ移る (押せる範囲は、ヘッダーの高さいっぱい)
       Box(Modifier.weight(1f).fillMaxHeight().clickable(onClick = onOpenSource), contentAlignment = Alignment.Center) {
         Text(
           text = sourceTitle ?: state.album.orEmpty(),
@@ -210,7 +193,6 @@ fun PlayerScreen(
     }
   }
 
-  // アートワーク (左右にスワイプで曲送り)。置く枠の大きさと余白は、並べる側が[modifier]で決める
   val artwork: @Composable (Modifier) -> Unit = { modifier ->
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
       val size = minOf(maxWidth, maxHeight)
@@ -222,7 +204,6 @@ fun PlayerScreen(
           onNext = onNext,
           onPrevious = onSwipePrevious,
           onRestart = onPrevious,
-          // 動画は映像の縦横比の枠にする (縦長でも、はみ出さず、枠の中に収まる)
           aspect = if (state.isVideo) frameAspect else 1f,
           fade = !state.isVideo,
         ) {
@@ -235,10 +216,9 @@ fun PlayerScreen(
                 onSurfaceAspect = { surfaceAspect = it },
                 modifier = Modifier.fillMaxSize(),
               )
-              // 最初の映像が出るまでは、前の動画の最後のコマが見えないよう、画面の背景で覆う
+              // 最初の映像が出るまでは、前の動画の最後のコマが残って見えるので覆う
               if (!showVideo) Box(Modifier.fillMaxSize().background(background))
-              // 全画面は、このボタンだけ (映像に触れただけでは、全画面にならない)
-              // 新しい動画の映像が出るまでは出さない (枠が前の動画の大きさのままなので、前の動画の右下に残って見える)
+              // 新しい映像が出るまでは出さない (枠が前の動画の大きさのままで、前の右下に残って見える)
               if (showVideo) IconButton(
                 onClick = { fullscreenChosen = true },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).size(40.dp),
@@ -261,8 +241,7 @@ fun PlayerScreen(
     }
   }
 
-  // 曲名
-  // タップできる範囲は、文字の上下に8dpずつ広げる (まわりの空白を同じだけ狭めてあるので、文字の位置は変わらない)
+  // タップできる範囲を上下に8dpずつ広げ、その分まわりの空白を狭めてある (文字の位置は変わらない)
   val trackInfo: @Composable () -> Unit = {
     Column(
       modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenSource).padding(horizontal = 32.dp, vertical = 8.dp),
@@ -272,7 +251,6 @@ fun PlayerScreen(
         text = state.title.orEmpty(),
         style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold),
         maxLines = 1,
-        // 長い曲名は省かず、横に流して全体を読めるようにする
         modifier = Modifier.basicMarquee(initialDelayMillis = 2_000),
       )
       Text(
@@ -285,13 +263,11 @@ fun PlayerScreen(
     }
   }
 
-  // シークバー
-  // 上の空白は、曲名の行のタップできる範囲 (下に8dp) の分、狭める
+  // 上の空白は、曲名の行のタップできる範囲 (下に8dp) の分、狭めてある
   val seekBar: @Composable () -> Unit = {
     SeekBar(state = state, onSeek = onSeek, modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 12.dp))
   }
 
-  // 操作ボタン
   val controls: @Composable () -> Unit = {
     Row(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
@@ -319,7 +295,6 @@ fun PlayerScreen(
           modifier = Modifier.size(32.dp),
         )
       }
-      // リピートなしで最後の曲なら押せない (通知などのボタンと同じ)
       IconButton(onClick = onNext, enabled = state.hasNext, modifier = Modifier.size(56.dp)) {
         Icon(KanadeIcons.Next, contentDescription = stringResource(R.string.action_next), modifier = Modifier.size(30.dp))
       }
@@ -333,7 +308,6 @@ fun PlayerScreen(
     }
   }
 
-  // スリープタイマーと曲の情報
   val tools: @Composable () -> Unit = {
     Row(
       modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -359,7 +333,6 @@ fun PlayerScreen(
           )
         }
       }
-      // 再生速度 (等速のときは目立たせない)
       val changed = state.speed != 1f
       androidx.compose.material3.TextButton(onClick = { sheet = "speed" }) {
         Text(
@@ -376,8 +349,6 @@ fun PlayerScreen(
   }
 
   if (landscape) {
-    // 横向き: 左にアートワーク (映像)、右に操作。縦の高さが足りないので、縦に積まず、左右に分ける。
-    // 右の操作は、ヘッダーを上に置いて、残りを縦の真ん中にまとめる
     Row(
       modifier = Modifier
         .fillMaxSize()
@@ -388,10 +359,9 @@ fun PlayerScreen(
         Modifier
           .weight(1f)
           .fillMaxHeight()
-          // スワイプで曲を送るとき、アートワークは枠の幅の分だけ横へ動く。縦向きは画面の外へ流れるだけだが、
-          // 横向きは右に操作があり、はみ出すと、その上に被る。この左の枠の中に収める (余白より前に付けて、枠の端まで使う)
+          // スワイプで横へ動くアートワークが右の操作に被らないよう、左の枠の中に収める (余白より前に付けて、枠の端まで使う)
           .clipToBounds()
-          // 動画の映像も、アートワークと同じ余白を空ける (縦向きは映像を画面の幅いっぱいに出すが、横向きは左に縦のメニューが接する)
+          // 動画も余白を空ける (横向きは左に縦のメニューが接する)
           .padding(start = 24.dp, end = 12.dp)
           .padding(vertical = 12.dp),
       )
@@ -420,9 +390,8 @@ fun PlayerScreen(
         Modifier
           .fillMaxWidth()
           .weight(1f)
-          // アートワークは左右に余白を空けるが、動画の映像は、画面の幅いっぱいに出す
           .padding(horizontal = if (state.isVideo) 0.dp else 32.dp)
-          // 下の空白は、曲名の行のタップできる範囲 (上に8dp) の分、狭める
+          // 下の空白は、曲名の行のタップできる範囲 (上に8dp) の分、狭めてある
           .padding(top = 16.dp, bottom = 8.dp),
       )
       trackInfo()
@@ -444,8 +413,7 @@ fun PlayerScreen(
       onDismiss = { sheet = null },
     )
     "info" -> state.uri?.let { uri ->
-      // ファイルの形式を読み終えてから出す。読み込み中の1行から、読み終えた6行へ変わると、ダイアログの高さが変わってちらつく
-      // (読み込みは一瞬で終わる。読めなかったときも、空の値で返るので、ダイアログは必ず出る)
+      // 読み終えてから出す。読み込み中の表示から変わると、ダイアログの高さが変わってちらつく (読めなくても空の値で返るので、必ず出る)
       val context = LocalContext.current
       val format by produceState<TrackFormat?>(null, uri) { value = readTrackFormat(context, uri, state.durationMs) }
       format?.let { TrackInfoDialog(state = state, format = it, onDismiss = { sheet = null }) }
@@ -459,7 +427,6 @@ private fun sleepLabel(sleep: PlayerConnection.Sleep): String {
   return when {
     sleep.endOfTrack -> stringResource(R.string.sleep_end_of_track)
     until != null -> {
-      // 1分ごとに残り時間を更新する
       val now by produceState(System.currentTimeMillis(), until) {
         while (true) {
           value = System.currentTimeMillis()
@@ -473,7 +440,6 @@ private fun sleepLabel(sleep: PlayerConnection.Sleep): String {
   }
 }
 
-/** 左右のスワイプで曲を切り替えるアートワーク */
 @Composable
 private fun SwipeableArtwork(
   mediaId: String?,
@@ -481,14 +447,9 @@ private fun SwipeableArtwork(
   hasPrevious: Boolean,
   onNext: () -> Unit,
   onPrevious: () -> Unit,
-  /** 前の曲がないときに右へ払ったら、曲の頭に戻す */
   onRestart: () -> Unit,
-  /** 枠の縦横比 (横 / 縦)。アートワークは正方形 (1)、動画は映像の縦横比 */
   aspect: Float = 1f,
-  /**
-   * 動いている間、端を半透明にするか。動画では、しない: 映像の面 (SurfaceView) はウィンドウの背面にあり、
-   * 半透明の部品の下では透けて見えるので、前の動画のコマを覆いで隠せなくなる
-   */
+  /** 動画ではしない (SurfaceViewはウィンドウの背面にあり、半透明の部品の下で透けて、前の動画のコマを覆えなくなる) */
   fade: Boolean = true,
   content: @Composable () -> Unit,
 ) {
@@ -497,24 +458,22 @@ private fun SwipeableArtwork(
   val currentId by rememberUpdatedState(mediaId)
   val canNext by rememberUpdatedState(hasNext)
   val canPrevious by rememberUpdatedState(hasPrevious)
-  // 映像や絵の外の余白からもスワイプできるよう、受けるのは枠全体。動くのは中の枠だけ
+  // 映像や絵の外の余白からもスワイプできるよう、受けるのは枠全体
   Box(
     modifier = Modifier
       .fillMaxSize()
       .pointerInput(Unit) {
         val width = size.width.toFloat()
-        // ゆっくり動かしたときは幅の20%で切り替える。素早く払ったときは短い距離でも切り替える (一般的なスワイプと同じ)
+        // ゆっくりなら幅の20%で、素早く払ったときは短い距離でも切り替える
         val threshold = width * 0.2f
         val flingVelocity = 600.dp.toPx()
         val flingDistance = 24.dp.toPx()
         val tracker = VelocityTracker()
         // アートワークは指と一緒に動くので、中での位置ではなく動かした量の合計で速さを測る
         var dragged = 0f
-        // 曲送りの動き (抜く → 切り替える → 入れる) の処理と、まだ切り替えていない曲送り。
-        // 続けてスワイプしたとき、前の動きが新しい指の動きと位置を奪い合わないよう、新しいスワイプが始まったら前の動きを止める
+        // 続けてスワイプしたとき、前の動きと新しい指の動きが位置を奪い合わないよう、前の動きを止められるように持つ
         var slideJob: Job? = null
         var pendingChange: (() -> Unit)? = null
-        /** 今のアートワークを [direction] の側へ抜き、曲を切り替えて、反対側から新しいアートワークを入れる */
         suspend fun slide(direction: Float, change: () -> Unit) {
           val before = currentId
           pendingChange = change
@@ -531,8 +490,7 @@ private fun SwipeableArtwork(
             tracker.resetTracking(); dragged = 0f
             val running = slideJob
             if (running != null && running.isActive) {
-              // 前の動きの途中で、次のスワイプが始まった。前の動きを止め、抜けきる前だったなら、その曲送りを取りこぼさず先に行う。
-              // 前の動きが残していたアートワークの位置は捨て、新しい曲のアートワークを、すぐ中央から動かし始める
+              // 前の動きを止め、まだ曲を切り替えていなければ、取りこぼさず先に切り替える
               running.cancel()
               pendingChange?.also { pendingChange = null }?.invoke()
               scope.launch { offset.snapTo(0f) }
@@ -548,7 +506,6 @@ private fun SwipeableArtwork(
                 toNext && canNext -> slide(-1f, onNext)
                 toPrevious && canPrevious -> slide(1f, onPrevious)
                 else -> {
-                  // 前の曲がないときに右へ払うと、ボタンと同じく曲の頭に戻す (アートワークは動かさない)
                   if (toPrevious) onRestart()
                   offset.animateTo(0f, spring())
                 }
@@ -581,23 +538,18 @@ private fun SwipeableArtwork(
 @Composable
 private fun SeekBar(state: PlayerState, onSeek: (Long) -> Unit, modifier: Modifier = Modifier) {
   var dragging by remember { mutableStateOf<Float?>(null) }
-  /**
-   * 指を離して移った先。プレイヤーの位置がそこに届くまでは、つまみをここに置いておく
-   * (離した直後は、プレイヤーの位置がまだ移る前の値のことがあり、つまみが一瞬戻ってから飛ぶのを避ける)
-   */
+  /** 離した直後はプレイヤーの位置がまだ移る前のことがあり、つまみが一瞬戻るので、届くまでここに置く */
   var seekTarget by remember { mutableStateOf<Long?>(null) }
   val duration = state.durationMs.coerceAtLeast(1)
   val position by rememberPlaybackPosition(state)
   val target = seekTarget
   if (target != null) {
-    // 届いたら (または一定時間たったら) プレイヤーの位置に戻す
     LaunchedEffect(target) {
       withTimeoutOrNull(SEEK_SETTLE_MS) { snapshotFlow { position }.first { kotlin.math.abs(it - target) < SEEK_REACHED_MS } }
       seekTarget = null
     }
   }
   val shownPosition = target ?: position
-  // 長さが分からない間は、バーを空にしておく
   val fraction = dragging ?: if (state.durationMs > 0) (shownPosition.toFloat() / duration).coerceIn(0f, 1f) else 0f
   Column(modifier = modifier) {
     ControlledSlider(
@@ -625,18 +577,14 @@ private fun SeekBar(state: PlayerState, onSeek: (Long) -> Unit, modifier: Modifi
   }
 }
 
-/** シークの後、プレイヤーの位置が移った先に届くのを待つ最長の時間 */
 private const val SEEK_SETTLE_MS = 1_500L
 
-/** 移った先とのずれがこれより小さければ、届いたとみなす */
 private const val SEEK_REACHED_MS = 1_000L
 
-/** 動画の映像。縦横比を保って、いっぱいに広げる。画面から外れる (または背景へ回る) と、映像の出力は止まる */
 @Composable
 private fun VideoSurface(
   onAttach: (SurfaceView) -> Unit,
   onDetach: (SurfaceView) -> Unit,
-  /** 映像の面の大きさが変わった (変わり終わった) とき、その縦横比 (横 / 縦) を知らせる */
   onSurfaceAspect: (Float) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -662,12 +610,10 @@ private fun VideoSurface(
       }
     },
     update = { if (view !== it) view = it },
-    // 縦横比が分かるまでは、16:9の黒い面にしておく
     modifier = modifier,
   )
 }
 
-/** 動画の全画面。黒い背景に映像を最大に出す。画面をタップすると操作を出し入れする (再生中は3秒で隠す)。左右の半分を2回タップすると、10秒戻る・進む */
 @Composable
 private fun VideoFullscreen(
   state: PlayerState,
@@ -680,17 +626,13 @@ private fun VideoFullscreen(
   onDetach: (SurfaceView) -> Unit,
   onTogglePlay: () -> Unit,
   onSeek: (Long) -> Unit,
-  /** 画面の左半分を2回タップで戻る (-1)、右半分で進む (1) */
   onSkip: (Int) -> Unit,
   onExit: () -> Unit,
 ) {
-  // 全画面に入ったときは、操作を出しておく (自動で隠れる)
   var controls by remember { mutableStateOf(true) }
-  // 操作するたびに増やして、隠れるまでの時間を数え直す
   var touched by remember { mutableIntStateOf(0) }
   fun touching(action: () -> Unit): () -> Unit = { touched++; action() }
   val view = LocalView.current
-  // 全画面のあいだは、ステータスバーとナビゲーションバーを隠す (端から払うと一時的に出る)
   DisposableEffect(view) {
     val window = generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()?.window
     val insets = window?.let { WindowCompat.getInsetsController(it, view) }
@@ -719,7 +661,7 @@ private fun VideoFullscreen(
         onSurfaceAspect = onSurfaceAspect,
         modifier = if (fitWidth) Modifier.fillMaxWidth().aspectRatio(aspect) else Modifier.fillMaxHeight().aspectRatio(aspect),
       )
-      // 最初の映像が出るまでは、前の動画の最後のコマが見えないよう、黒で覆う
+      // 最初の映像が出るまでは、前の動画の最後のコマが残って見えるので覆う
       if (!videoReady) Box(Modifier.fillMaxSize().background(Color.Black))
     }
     AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut()) {

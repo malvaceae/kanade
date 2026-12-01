@@ -1,4 +1,3 @@
-// Top-level build file where you can add configuration options common to all sub-projects/modules.
 plugins {
   alias(libs.plugins.android.application) apply false
   alias(libs.plugins.android.library) apply false
@@ -9,7 +8,6 @@ plugins {
   alias(libs.plugins.room) apply false
 }
 
-// Kotlinの警告はエラーにする (警告が増えたまま気付かないことがないよう、CIでも手元でも止める)
 subprojects {
   tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
     compilerOptions.allWarningsAsErrors.set(true)

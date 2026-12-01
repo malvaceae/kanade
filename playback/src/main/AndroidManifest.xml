@@ -21,7 +21,6 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
-        <!-- アプリが動いていないときのメディアボタン (Bluetoothの再生ボタンなど) を受け、前回の続きから再生する -->
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"
             android:exported="true">

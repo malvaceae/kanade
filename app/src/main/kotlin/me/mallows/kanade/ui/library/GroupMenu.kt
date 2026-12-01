@@ -27,36 +27,27 @@ import me.mallows.kanade.ui.selection.SelectionBottomBar
 import me.mallows.kanade.ui.selection.SelectionTopBar
 import me.mallows.kanade.ui.selection.TrackActions
 
-/** アルバム・アーティスト・フォルダ・ジャンルの1つ */
 data class GroupTarget(val kind: GroupKind, val key: String?, val title: String)
 
-/**
- * アルバム・プレイリストなどの複数選択の上下のバー。選んだものの中の全曲を、一覧の順にまとめて再生・追加する。
- * [selected]は一覧の順に並べて渡す
- */
+/** [selected]は一覧の順に並べて渡す (その順に再生する) */
 @Composable
 fun <T> BoxScope.GroupSelectionBars(
   selected: List<T>,
   allSelected: Boolean,
   onSelectAll: () -> Unit,
   onClear: () -> Unit,
-  /** 再生元として出す名前 (「アルバム」など) */
   sourceTitle: String,
-  /** 選んだものを見分ける文字列 (再生元の記録に使う) */
   keyOf: (T) -> String,
   load: suspend (T) -> List<TrackEntity>,
   actions: TrackActions,
-  /** 同じ曲を1つにまとめるか (プレイリストは中の並びのまま、重複も残す) */
   distinct: Boolean = true,
   canAddToPlaylist: Boolean = actions.canAddToPlaylist,
-  /** 最後に足すボタン (削除など) */
   extra: List<BarAction> = emptyList(),
-  /** 上のバーを重ねる見出しの行の高さ */
   headerHeight: Dp = 48.dp,
 ) {
   val barActive = LocalBottomBarActive.current
   val selecting = selected.isNotEmpty()
-  // 選択を解くとバーは消えるが、曲の読み込みは続けたいので、スコープはバーの外 (早く戻る前) で作る
+  // 選択を解いてバーが消えても読み込みを続けるよう、スコープはバーの外で作る
   val scope = rememberCoroutineScope()
   val showMessage = LocalShowMessage.current
   val res = LocalResources.current
@@ -67,7 +58,6 @@ fun <T> BoxScope.GroupSelectionBars(
   BackHandler(enabled = selecting) { onClear() }
 
   val source = PlaySource("selection:" + selected.joinToString(",", transform = keyOf), sourceTitle)
-  // 選択を解いた後も処理が続くよう、先に曲を読んでから実行する
   fun withTracks(block: (List<TrackEntity>) -> Unit) {
     val targets = selected
     onClear()
@@ -87,7 +77,6 @@ fun <T> BoxScope.GroupSelectionBars(
       modifier = Modifier.align(Alignment.TopCenter).background(MaterialTheme.colorScheme.background),
     )
   }
-  // 選択を解くと下へ滑って消え、固定のメニューと入れ替わる (急に切り替わらないように)
   AnimatedSelectionBar(visible = selecting, modifier = Modifier.align(Alignment.BottomCenter)) {
   SelectionBottomBar(
     actions = listOfNotNull(

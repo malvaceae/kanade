@@ -20,13 +20,8 @@ import me.mallows.kanade.core.domain.folder.likePrefix
 import me.mallows.kanade.core.domain.folder.normalize
 
 /**
- * MediaStoreから端末内の音楽ファイルと動画ファイルを読み込む。
- * OSによる違いはこの中に閉じ込め、外からはボリューム名と相対パスだけで扱えるようにする。
- * - API 29以上: `RELATIVE_PATH`・`VOLUME_NAME`で読む
- * - API 28以下: 曲の絶対パス (`DATA`) で絞り、ボリューム名と相対パスは絶対パスから作る ([StoragePaths])
- * - ジャンル: API 30以上は`GENRE`の列、API 29以下はジャンルの表 (`Genres`) から引く
- * ボリューム名は、どの版でもAPI 29以上の`VOLUME_NAME`と同じ形なので、OSを上げても設定とDBはそのまま使える。
- * 動画は、音声と同じ対象フォルダの設定で読む。動画の列はOSによって違うので、端末が持っている列だけを読む ([videoProjection])。
+ * API 28以下には `RELATIVE_PATH`・`VOLUME_NAME` がないので、絶対パス (`DATA`) で絞り、ボリューム名と相対パスを作る ([StoragePaths])。
+ * ボリューム名はどの版でもAPI 29以上の `VOLUME_NAME` と同じ形なので、OSを上げても設定とDBはそのまま使える。
  */
 class MediaStoreScanner @Inject constructor(
   @param:ApplicationContext private val context: Context,
@@ -35,12 +30,10 @@ class MediaStoreScanner @Inject constructor(
   private val audioCollection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
   private val videoCollection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
 
-  /** 端末にあるストレージのボリューム名 (内部ストレージ・SDカードなど) */
   fun volumes(): Set<String> =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) MediaStore.getExternalVolumeNames(context)
     else storage.list().map { it.name }.toSet()
 
-  /** ボリューム名 → 画面に出す名前 (「内部共有ストレージ」「SDカード」など、端末の言葉のまま) */
   fun volumeLabels(): Map<String, String> {
     val manager = context.getSystemService(StorageManager::class.java) ?: return emptyMap()
     return manager.storageVolumes.mapNotNull { v ->
@@ -53,36 +46,25 @@ class MediaStoreScanner @Inject constructor(
     }.toMap()
   }
 
-  /**
-   * 動画を読む権限があるか。Android 13以降は、音声とは別の権限 (`READ_MEDIA_VIDEO`) が要る。
-   * なければ動画は読めず、ライブラリから消すのではなく、隠れたままにする ([LibraryRepository])
-   */
   fun canReadVideo(): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
       context.checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) == PackageManager.PERMISSION_GRANTED
 
-  /**
-   * 対象フォルダ ([folders]) の配下の音声ファイルと動画ファイル。フォルダが空なら何も読まない。
-   * 「音楽」の印 (IS_MUSIC) では絞らない。選んだフォルダの音声は全部読む (Recordings/ など、印の付かない場所の曲も読めるように)
-   */
+  /** Recordings/など、印の付かない場所の曲も読めるよう、IS_MUSICでは絞らない */
   fun scan(folders: List<ScanFolder>): List<TrackEntity> {
     val tracks = mutableListOf<TrackEntity>()
     val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-    // API 28以下は、絶対パスから相対パスとボリューム名を作るため、ストレージの根が要る
     val volumes = if (modern) emptyList() else storage.list()
     val genres = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) null else genresByTrack()
     queryInFolders(audioCollection, projection(), folders, volumes) { c -> c.toTrack(volumes, genres)?.let(tracks::add) }
     if (canReadVideo()) {
-      // 動画が読めなくても、音声のスキャンは止めない
       runCatching {
         queryInFolders(videoCollection, videoProjection(), folders, volumes) { c -> c.toVideo(volumes)?.let(tracks::add) }
       }.onFailure { Timber.w(it, "動画を読めませんでした") }
     }
-    // フォルダは親子を除いてあるので重ならないが、念のためIDで1つにする
     return tracks.distinctBy { it.mediaStoreId }
   }
 
-  /** [collection]から、対象フォルダ ([folders]) の配下の行を読み、1行ずつ[onRow]に渡す */
   private fun queryInFolders(
     collection: Uri,
     projection: Array<String>,
@@ -107,7 +89,6 @@ class MediaStoreScanner @Inject constructor(
         }
         args = chunk.flatMap { listOf(it.volume, likePrefix(it.relativePath)) }.toTypedArray()
       } else {
-        // つながっていないストレージのフォルダは、探しようがないので飛ばす
         val prefixes = chunk.mapNotNull { f ->
           volumes.firstOrNull { it.name.equals(f.volume, ignoreCase = true) }?.let { StoragePaths.likePrefix(it.root, f.relativePath) }
         }
@@ -121,7 +102,6 @@ class MediaStoreScanner @Inject constructor(
     }
   }
 
-  /** 端末にある全曲 (音声と動画) のIDだけ。消えた曲と対象外の曲を見分けるのに使う (画面には出さない)。動画を読む権限がなければ、動画は含まれない */
   fun existingIds(): Set<Long> {
     val ids = HashSet<Long>()
     for (collection in readableCollections()) {
@@ -133,11 +113,9 @@ class MediaStoreScanner @Inject constructor(
     return ids
   }
 
-  /** 今読める集まり (音声は常に、動画は権限があるとき) */
   private fun readableCollections(): List<Uri> =
     if (canReadVideo()) listOf(audioCollection, videoCollection) else listOf(audioCollection)
 
-  /** フォルダごとの曲数 (直接入っている数。音声と動画の合計)。フォルダの選択画面を開いたときだけ使う */
   fun folderCounts(): List<Triple<String, String, Int>> {
     val counts = HashMap<Pair<String, String>, Int>()
     val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
@@ -169,17 +147,12 @@ class MediaStoreScanner @Inject constructor(
     return counts.map { (k, n) -> Triple(k.first, k.second, n) }
   }
 
-  /** API 28以下: 曲の絶対パスから、(ボリューム名, 相対パス) を作る。どのストレージにも当たらなければnull */
   private fun locate(volumes: List<StorageVolumes.Volume>, absolutePath: String): Pair<String, String>? {
     val located = StoragePaths.relativePathOf(volumes.map { it.root }, absolutePath) ?: return null
     val volume = volumes.first { it.root.trimEnd('/').equals(located.root, ignoreCase = true) }
     return volume.name to located.relativePath
   }
 
-  /**
-   * API 29以下: ジャンルの表から「曲のID → ジャンル名」を作る。ジャンルの一覧と、各ジャンルの曲を1回ずつ読む (曲ごとには問い合わせない)。
-   * 複数のジャンルに入っている曲は、最初のジャンルにする
-   */
   private fun genresByTrack(): Map<Long, String> {
     val result = HashMap<Long, String>()
     val resolver = context.contentResolver
@@ -228,7 +201,6 @@ class MediaStoreScanner @Inject constructor(
     )
   }
 
-  /** 動画1行を[TrackEntity]にする。動画の列はOSで違うので、無い列はnullとして扱う (トラック番号・アルバムのIDは動画にない) */
   private fun Cursor.toVideo(volumes: List<StorageVolumes.Volume>): TrackEntity? {
     val id = long(MediaStore.Video.Media._ID) ?: return null
     val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
@@ -241,7 +213,6 @@ class MediaStoreScanner @Inject constructor(
         ?: id.toString(),
       artist = string(MediaStore.Video.Media.ARTIST).orUnknownNull(),
       albumArtist = string(ALBUM_ARTIST).orUnknownNull(),
-      // タグのない動画は、MediaStoreがアルバム名に置き場所のフォルダ名を入れる。それはアルバムではないので外す
       album = videoAlbum(string(MediaStore.Video.Media.ALBUM).orUnknownNull(), string(MediaStore.Video.Media.BUCKET_DISPLAY_NAME)),
       albumId = null,
       year = int(YEAR)?.takeIf { it > 0 },
@@ -259,9 +230,8 @@ class MediaStoreScanner @Inject constructor(
   }
 
   /**
-   * 動画で読む列。`album_artist`・`genre`・`year`・`relative_path`・`volume_name`は、OSによっては動画の列にない
-   * (`relative_path`と`volume_name`はAPI 29から)。端末が実際に持っている列だけを読む (無い列を問い合わせると、問い合わせごと失敗するため)。
-   * 実際に確かめた違い: Android 12 (API 31) は上の5列が全部ある
+   * `album_artist`・`genre`・`year`・`relative_path`・`volume_name` は、OSによっては動画の列にない。
+   * 無い列を問い合わせると問い合わせごと失敗するため、端末が持っている列だけを読む。
    */
   private fun videoProjection(): Array<String> {
     val available = context.contentResolver.query(
@@ -275,10 +245,8 @@ class MediaStoreScanner @Inject constructor(
   private fun Cursor.long(column: String) = index(column)?.let(::getLong)
   private fun Cursor.int(column: String) = index(column)?.let(::getInt)
 
-  /** MediaStoreが不明な値に入れる「<unknown>」を空として扱う */
   private fun String?.orUnknownNull(): String? = this?.takeUnless { it.isBlank() || it == MediaStore.UNKNOWN_STRING }
 
-  /** 読む列。API 29以上は`RELATIVE_PATH`・`VOLUME_NAME`、API 28以下は`DATA`。`GENRE`の列はAPI 30以上 */
   private fun projection(): Array<String> = buildList {
     addAll(BASE_PROJECTION)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -293,21 +261,17 @@ class MediaStoreScanner @Inject constructor(
 
 private const val FOLDERS_PER_QUERY = 400
 
-/**
- * アルバムアーティストの列。公開された定数 (`ALBUM_ARTIST`) はAPI 30以上だが、列そのものは、
- * Android 9のエミュレーターで、API 29以下にも同じ名前であることを確かめた。
- */
+/** 定数の `ALBUM_ARTIST` はAPI 30以上だが、列はAPI 29以下にも同じ名前である (Android 9のエミュレーターで確認) */
 private const val ALBUM_ARTIST = "album_artist"
 
-/** 曲の絶対パスの列。API 29で非推奨だが、API 28以下では、これでしか場所が分からないので使う */
+/** API 29で非推奨だが、API 28以下ではこれでしか場所が分からない */
 @Suppress("DEPRECATION")
 private val DATA = MediaStore.Audio.Media.DATA
 
-/** 動画の列のうち、OSによってはないもの (列の名前は、音声と同じ) */
+/** 動画ではOSによって無い列 (名前は音声と同じ) */
 private const val YEAR = "year"
 private const val GENRE = "genre"
 
-/** 動画で読みたい列 (無い列は、[MediaStoreScanner.videoProjection]で外す) */
 private val VIDEO_COLUMNS = listOf(
   MediaStore.Video.Media._ID,
   MediaStore.Video.Media.TITLE,

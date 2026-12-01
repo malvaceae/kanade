@@ -99,13 +99,6 @@ import me.mallows.kanade.ui.selection.dragToSelect
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-/**
- * プレイリストの中身と並べ替え。
- * - ⋮⋮ をドラッグで移動。選択中の曲を掴むと、選んだ曲がまとめて1つのかたまりになって動く
- * - 長押しで選択を始め、なぞって範囲選択
- * - 選択中は「移動・入れ替え・逆順・次に再生・削除」
- * - ソートは表示だけ。「この並びで保存」で保存された順番を書き換える。ソート中は移動できない
- */
 @Composable
 fun PlaylistDetailScreen(
   playlistId: Long,
@@ -128,7 +121,6 @@ fun PlaylistDetailScreen(
   val snackbar = LocalSnackbarHost.current
   val res = LocalResources.current
   val showUndo = LocalShowUndo.current
-  // カバー画像は、Androidの標準の写真の選択画面で選ぶ
   val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
     if (uri != null) {
       scope.launch {
@@ -141,7 +133,6 @@ fun PlaylistDetailScreen(
   val haptic = LocalHapticFeedback.current
   val barActive = LocalBottomBarActive.current
   val undoLabel = stringResource(R.string.action_undo)
-  /** 件数の行の高さ (px)。選択中のバーをこの高さにして、件数の行にぴったり重ねる */
   var headerHeight by remember { mutableIntStateOf(0) }
   val density = LocalDensity.current
 
@@ -157,7 +148,6 @@ fun PlaylistDetailScreen(
   }
   BackHandler(enabled = selecting) { selected = emptySet() }
 
-  /** 操作を実行し、並びが変わったら「元に戻す」を出す */
   fun perform(message: String, op: suspend () -> Undo?) {
     scope.launch {
       val undo = op() ?: return@launch
@@ -166,16 +156,13 @@ fun PlaylistDetailScreen(
   }
 
   val all = items ?: return Loading()
-  // 再生元の一覧と同じときだけ「再生中」を出す
   val source = PlaySource("playlist:$playlistId", playlist?.name)
   val playingId = if (LocalPlaySource.current?.key == source.key) playingMediaStoreId else null
-  // ドラッグ中の並び。保存された結果が届いたら置き換わる。
-  // 入れ物は作り直さない (作り直すと、ドラッグを始める処理が古い入れ物を見たままになり、2回目のまとめて移動が効かない)
+  // `remember(all)` で作り直さない。ドラッグを始める処理が古い状態を見たままになり、2回目のまとめて移動が効かなくなる
   var local by remember { mutableStateOf(all) }
   val ids = remember(all) { all.map { it.entryId }.toSet() }
   if (!ids.containsAll(selected)) selected = selected intersect ids
 
-  // ドラッグ中: 動かしている曲 (かたまり) と、掴んでいる代表の曲
   var moving by remember { mutableStateOf(emptySet<Long>()) }
   var grabbed by remember { mutableStateOf<Long?>(null) }
   LaunchedEffect(all) { if (grabbed == null) local = all }
@@ -196,7 +183,6 @@ fun PlaylistDetailScreen(
     moving = block
     grabbed = item.entryId
     if (block.size > 1) {
-      // 選んだ曲を掴んだ曲の位置にまとめて畳む
       local = local.filter { it.entryId == item.entryId || it.entryId !in block }
     }
     haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
@@ -222,10 +208,8 @@ fun PlaylistDetailScreen(
 
   Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-      // 上部バー (選択中も題名の行のまま。選択のバーは件数の行に重ねる。ほかの一覧と同じ)
       Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) { Icon(KanadeIcons.Back, contentDescription = stringResource(R.string.action_back)) }
-        // 題名は戻るボタンと同じ行に出す (一覧の画面とそろえる)
         Text(
           playlist?.name.orEmpty(),
           style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
@@ -274,7 +258,6 @@ fun PlaylistDetailScreen(
             }
             DropdownMenuItem(text = { Text(stringResource(R.string.playlist_delete)) }, onClick = {
               menuOpen = false
-              // 確かめずに削除して前の画面に戻り、「元に戻す」を出す (曲を外すときと同じ)
               scope.launch {
                 val deleted = viewModel.delete() ?: return@launch
                 onBack()
@@ -289,13 +272,11 @@ fun PlaylistDetailScreen(
         }
       }
 
-      // 見出し (曲数と再生・シャッフルのボタン)。一覧の先頭の項目と、読み進めたあとに重ねて出す側の、両方で使う
       val playlistHeader: @Composable () -> Unit = {
         PlaylistHeader(
           name = playlist?.name.orEmpty(),
           items = all,
           sortLabel = sort.sort?.let { stringResource(it.label) },
-          // スキャン対象外の曲は飛ばすので、最初の再生できる曲から始める
           onPlay = {
             val tracks = all.map { it.track }
             tracks.indexOfFirst { !it.excluded }.takeIf { it >= 0 }?.let { actions.play(tracks, it, source) }
@@ -303,7 +284,6 @@ fun PlaylistDetailScreen(
           onShuffle = { actions.shufflePlay(all.map { it.track }, source) },
         )
       }
-      // 読み進めると見出しは画面の外へ出る。少し上へ戻すだけで呼び出せるようにする (すべての曲などの一覧と同じ)
       val quickReturn = rememberQuickReturnState(listState)
       Box(Modifier.weight(1f).nestedScroll(quickReturn.connection)) {
       LazyColumn(
@@ -320,7 +300,7 @@ fun PlaylistDetailScreen(
             excludeEnd = 56.dp,
           ),
       ) {
-        // 見出しは選択中も残す (消すと一覧がずれる)
+        // 選択中も見出しを残す (消すと一覧がずれる)
         run {
           item(key = "header") {
             Box(Modifier.onSizeChanged { headerHeight = it.height }) { playlistHeader() }
@@ -355,7 +335,6 @@ fun PlaylistDetailScreen(
                     selected = if (isSelected) selected - item.entryId else selected + item.entryId
                   } else {
                     if (item.track.excluded) {
-                      // スキャン対象外のフォルダの曲は再生しない (プレイリストの登録は残す)
                       showMessage(res.getString(R.string.message_track_excluded))
                     } else {
                       if (item.track.mediaStoreId != playingId) actions.play(local.map { it.track }, index, source)
@@ -393,7 +372,6 @@ fun PlaylistDetailScreen(
         }
       }
         QuickReturnHeader(quickReturn, enabled = !selecting, content = playlistHeader)
-        // 選択中は、件数の行に選択のバーを重ねる (題名は見えたまま。すべての曲などの一覧と同じ)
         if (selecting) {
           SelectionTopBar(
             count = selected.size,
@@ -407,7 +385,6 @@ fun PlaylistDetailScreen(
       }
     }
 
-    // 選択を解くと下へ滑って消え、固定のメニューと入れ替わる (急に切り替わらないように)
     AnimatedSelectionBar(visible = selecting, modifier = Modifier.align(Alignment.BottomCenter)) {
       val n = selected.size
       SelectionBottomBar(
@@ -510,7 +487,6 @@ private fun PlaylistHeader(
   }
 }
 
-/** 選んだ曲の移動先を選ぶシート */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MoveSheet(
@@ -570,7 +546,6 @@ private fun SheetRow(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
   }
 }
 
-/** プレイリストのソート。表示だけを変え、「この並びで保存」で確定する */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlaylistSortSheet(

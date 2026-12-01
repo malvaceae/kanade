@@ -20,13 +20,8 @@ import me.mallows.kanade.playback.output.DeviceKind
 import me.mallows.kanade.playback.output.OutputDevice
 import me.mallows.kanade.playback.output.OutputMonitor
 
-/** ユーザーが保存したプリセット */
 data class UserPreset(val id: Long, val preset: EqPreset)
 
-/**
- * イコライザーの設定 (DataStore) とユーザーのプリセット (Room)。
- * 「出力先ごとに分ける」がオンなら、設定を出力先 (種類と製品名) ごとに持ち、出力先が変わると切り替わる。
- */
 @Singleton
 class EqRepository @Inject constructor(
   private val dataStore: DataStore<Preferences>,
@@ -34,24 +29,19 @@ class EqRepository @Inject constructor(
   monitor: OutputMonitor,
 ) {
 
-  /** 出力先ごとに設定を分けるか */
   val perDevice: Flow<Boolean> = dataStore.data.map { it[PER_DEVICE] ?: false }.distinctUntilChanged()
 
-  /** 今の設定の保存先。出力先ごとに分けないときや、出力先が分からないときはnull (共通の設定) */
   val target: Flow<String?> = combine(
     perDevice,
     monitor.info.map { it.device?.let(::deviceKey) }.distinctUntilChanged(),
   ) { on, key -> if (on) key else null }.distinctUntilChanged()
 
   val settings: Flow<EqSettings> = combine(dataStore.data, target) { prefs, key ->
-    // その出力先の設定がまだ無ければ、共通の設定から始める
     EqSettings.decode(key?.let { prefs[deviceSettingsKey(it)] } ?: prefs[KEY])
   }.distinctUntilChanged()
 
-  /** 今の保存先に保存する */
   suspend fun save(settings: EqSettings) = save(settings, target.first())
 
-  /** [target] (nullなら共通の設定) に保存する */
   suspend fun save(settings: EqSettings, target: String?) {
     dataStore.edit { it[target?.let(::deviceSettingsKey) ?: KEY] = settings.encode() }
   }
@@ -87,14 +77,12 @@ class EqRepository @Inject constructor(
 
   suspend fun renamePreset(id: Long, name: String) = presetDao.rename(id, name)
 
-  /** プリセットを削除する。元に戻すための内容を返す (なければnull) */
   suspend fun deletePreset(id: Long): EqPresetEntity? {
     val removed = presetDao.get(id) ?: return null
     presetDao.delete(id)
     return removed
   }
 
-  /** [deletePreset]で削除したプリセットを戻す */
   suspend fun restorePreset(preset: EqPresetEntity) = presetDao.restore(preset)
 
   companion object {
@@ -103,7 +91,6 @@ class EqRepository @Inject constructor(
 
     private fun deviceSettingsKey(device: String) = stringPreferencesKey("eq_settings@$device")
 
-    /** 出力先を区別するキー。内蔵スピーカーは1つにまとめ、それ以外は製品名で分ける */
     fun deviceKey(device: OutputDevice): String =
       if (device.kind == DeviceKind.SPEAKER) "SPEAKER" else "${device.kind.name}:${device.name}"
   }

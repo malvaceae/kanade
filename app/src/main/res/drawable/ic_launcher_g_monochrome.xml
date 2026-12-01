@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- テーマアイコン (Android 13以降) 用の、ヘッドホンのオカメインコの影絵。帯と耳あては頭から離し、左上に音符 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

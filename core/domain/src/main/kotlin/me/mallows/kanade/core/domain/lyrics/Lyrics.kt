@@ -1,12 +1,9 @@
 package me.mallows.kanade.core.domain.lyrics
 
-/** 歌詞の1行。[timeMs] は時刻付き (LRC) のときだけ */
 data class LyricLine(val timeMs: Long?, val text: String)
 
-/** 歌詞。時刻付きなら [synced] で、行は時刻の順 */
 data class Lyrics(val lines: List<LyricLine>, val synced: Boolean) {
 
-  /** [positionMs] の時点で歌っている行の番号。時刻付きでないか、最初の行より前なら -1 */
   fun indexAt(positionMs: Long): Int {
     if (!synced) return -1
     var lo = 0
@@ -24,7 +21,6 @@ data class Lyrics(val lines: List<LyricLine>, val synced: Boolean) {
     private val OFFSET = Regex("""^\[offset:\s*([+-]?\d+)\s*]$""", RegexOption.IGNORE_CASE)
     private val TAG = Regex("""^\[[a-zA-Z]+:.*]$""")
 
-    /** 歌詞の文字列を読む。LRCの時刻があれば時刻付き、無ければ行ごとの文字にする。空ならnull */
     fun parse(text: String?): Lyrics? {
       val raw = text?.replace("\r\n", "\n")?.replace('\r', '\n')?.trim()
       if (raw.isNullOrEmpty()) return null

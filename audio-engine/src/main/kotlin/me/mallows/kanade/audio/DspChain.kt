@@ -5,66 +5,54 @@ import kotlin.math.exp
 import kotlin.math.pow
 
 /**
- * プリアンプ → 10バンドEQ → Bass/Treble → リミッター の順に処理する。
- * 再生スレッドから[process]を呼び、設定は別スレッドから[update]で差し替える (次の処理から反映)。
- *
- * 設定が変わったときは、古い設定と新しい設定の両方で約20ms処理し、出力を少しずつ入れ替える。
- * 係数を急に替えるとプツッと鳴るため。オンとオフの切り替えも同じようになめらかにする。
+ * [process]は再生スレッドから、[update]は別スレッドから呼ぶ。
+ * 係数を急に替えるとプツッと鳴るため、設定が変わったら新旧の両方で約20ms処理し、出力を少しずつ入れ替える。
  */
 class DspChain {
 
-  /** 設定と、それから計算した係数の組。まとめて差し替える */
   private class Plan(
     val settings: EqSettings,
     val sampleRate: Double,
     val preampGain: Double,
     val filters: Array<BiquadCoefficients>,
   ) {
-    /** 素通しでないフィルターの番号。無効のときは空 */
     val active: IntArray =
       if (settings.enabled) filters.indices.filter { !filters[it].isIdentity }.toIntArray() else IntArray(0)
     val gain: Double = if (settings.enabled) preampGain else 1.0
     val limiter: Boolean = settings.enabled && settings.limiter
-    // バランス: 片側だけを下げる (中央では両方とも1)
     val left: Double = (1.0 - settings.balance).coerceAtMost(1.0)
     val right: Double = (1.0 + settings.balance).coerceAtMost(1.0)
     val mono: Boolean = settings.mono
-    /** 左右に手を加えるか */
     val stereoStage: Boolean = mono || settings.balance != 0f
   }
 
   @Volatile private var plan: Plan = buildPlan(EqSettings(), 48_000.0)
-  /** 再生スレッドで使っている設定 */
+  /** 再生スレッドだけが触る */
   private var applied: Plan = plan
 
   private var channels = 2
-  /** 1フレーム分の作業領域 (再生中に配列を作らないよう使い回す) */
+  /** 再生中に配列を作らないよう使い回す */
   private var frame = DoubleArray(2)
   private var fadeFrame = DoubleArray(2)
   private var states: Array<Array<BiquadState>> = emptyArray()
-  /** 入れ替え中の古い設定と、その状態 */
   private var fading: Plan? = null
   private var fadeStates: Array<Array<BiquadState>> = emptyArray()
   private var fadeLength = 960
   private var fadePosition = 0
 
-  /** ReplayGainの倍率。曲が変わるときに再生スレッドから設定する */
   @Volatile private var inputGainTarget = 1.0
   private var inputGain = 1.0
   private var inputGainStep = 1.0 / 960
 
-  /** 入力に掛ける倍率 (ReplayGain)。EQのオン・オフに関係なく効き、約20msかけて切り替わる */
   fun setInputGain(linear: Double) {
     inputGainTarget = linear
   }
 
-  // リミッター
   private var limiterGain = 1.0
   private var releaseCoef = 0.0
 
   val settings: EqSettings get() = plan.settings
 
-  /** 音声の形式が決まったときに呼ぶ */
   fun configure(sampleRate: Int, channelCount: Int) {
     channels = channelCount
     frame = DoubleArray(channelCount)
@@ -73,8 +61,8 @@ class DspChain {
     applied = plan
     states = newStates()
     fadeStates = newStates()
-    releaseCoef = exp(-1.0 / (0.05 * sampleRate)) // 50ms で戻る
-    fadeLength = (0.02 * sampleRate).toInt().coerceAtLeast(1) // 20ms で入れ替える
+    releaseCoef = exp(-1.0 / (0.05 * sampleRate))
+    fadeLength = (0.02 * sampleRate).toInt().coerceAtLeast(1)
     inputGainStep = 1.0 / fadeLength
     reset()
   }
@@ -93,12 +81,11 @@ class DspChain {
 
   private fun newStates() = Array(plan.filters.size) { Array(channels) { BiquadState() } }
 
-  /** 新しい設定に切り替える。今の状態を古い設定用に移し、新しい設定は同じ状態から始める */
   private fun beginFade(next: Plan) {
     if (states.size != next.filters.size) states = newStates()
     if (fadeStates.size != states.size) fadeStates = newStates()
     for (k in states.indices) for (c in 0 until channels) fadeStates[k][c].copyFrom(states[k][c])
-    // 今まで使っていなかったフィルターは、古い値が残っているので空にする
+    // 使っていなかったフィルターには古い値が残っている
     val wasActive = applied.active
     for (k in next.active) if (k !in wasActive) states[k].forEach(BiquadState::reset)
     fading = applied
@@ -106,10 +93,8 @@ class DspChain {
     applied = next
   }
 
-  /** [samples] (チャンネル順に並んだfloat) をその場で処理する */
   fun process(samples: FloatArray, count: Int) {
     val latest = plan
-    // 入れ替え中に届いた変更は、今の入れ替えが終わってから反映する
     if (latest !== applied && fading == null) beginFade(latest)
     val p = applied
     if (states.size != p.filters.size) states = newStates()
@@ -119,7 +104,6 @@ class DspChain {
       val base = f * channels
       val old = fading
       val mix = if (old != null) (fadePosition + 1).toDouble() / fadeLength else 1.0
-      // ReplayGainを目標へ少しずつ寄せる
       val gainTarget = inputGainTarget
       if (inputGain != gainTarget) {
         val d = gainTarget - inputGain
@@ -149,7 +133,6 @@ class DspChain {
       if (old != null && ++fadePosition >= fadeLength) fading = null
       val useLimiter = p.limiter || old?.limiter == true
       if (useLimiter) {
-        // 超えそうなら即座に下げ、戻すときはゆっくり戻す
         val needed = if (peak > threshold) threshold / peak else 1.0
         limiterGain = if (needed < limiterGain) needed else needed + (limiterGain - needed) * releaseCoef
       } else {
@@ -161,7 +144,6 @@ class DspChain {
     }
   }
 
-  /** モノラル化とバランス (2チャンネルのときだけ) */
   private fun stereo(p: Plan, lr: DoubleArray) {
     if (!p.stereoStage) return
     if (p.mono) {
@@ -190,7 +172,6 @@ class DspChain {
       )
     }
 
-    /** 設定全体の周波数特性 (dB)。画面のカーブ表示用 */
     fun responseDb(settings: EqSettings, freq: Double, sampleRate: Double = 48_000.0): Double {
       val p = buildPlan(settings, sampleRate)
       return settings.preampDb + p.filters.sumOf { it.magnitudeDb(freq, sampleRate) }

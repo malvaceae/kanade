@@ -60,32 +60,22 @@ import me.mallows.kanade.ui.common.TrackRow
 import me.mallows.kanade.ui.common.showMessage
 import me.mallows.kanade.ui.icons.KanadeIcons
 
-/** 曲の一覧に対する操作 */
 interface TrackActions {
-  /** [tracks]を再生順に並べ、[index]の曲から再生する */
   fun play(tracks: List<TrackEntity>, index: Int, source: PlaySource? = null)
-  /** シャッフルをオンにして、ランダムな曲から再生する */
   fun shufflePlay(tracks: List<TrackEntity>, source: PlaySource? = null)
-  /** プレイヤー画面を開く (再生中の曲をタップしたとき。最初から再生し直さない) */
   fun openPlayer()
   fun playNext(tracks: List<TrackEntity>)
   fun addToQueue(tracks: List<TrackEntity>)
   fun addToPlaylist(tracks: List<TrackEntity>)
-  /** プレイリストへの追加ができるか */
   val canAddToPlaylist: Boolean get() = true
 }
 
-/**
- * 長押しで選択モードに入り、そのまま指でなぞると範囲選択できる曲の一覧。
- * 選択中は下部に「再生・次に再生・キューに追加・プレイリストに追加」のバーを出す。
- */
 @Composable
 fun SelectableTrackList(
   tracks: List<TrackEntity>,
   playingMediaStoreId: Long?,
   actions: TrackActions,
   bottomPadding: Dp,
-  /** この一覧を再生元として記録する名前など */
   source: PlaySource,
   modifier: Modifier = Modifier,
   header: (@Composable () -> Unit)? = null,
@@ -97,11 +87,9 @@ fun SelectableTrackList(
   val snackbar = LocalSnackbarHost.current
   val scope = rememberCoroutineScope()
   val barActive = LocalBottomBarActive.current
-  /** 見出しの行の高さ (px)。選択中の上のバーをこの高さにして、見出しにぴったり重ねる */
   var headerHeight by remember { mutableIntStateOf(0) }
   val density = LocalDensity.current
 
-  // 一覧が変わって消えた曲は選択から外す
   val ids = remember(tracks) { tracks.map { it.id }.toSet() }
   if (!ids.containsAll(selected)) selected = selected intersect ids
 
@@ -114,17 +102,14 @@ fun SelectableTrackList(
   val selectedTracks = { tracks.filter { it.id in selected } }
   val clear = { selected = emptySet() }
 
-  // 再生元の一覧と同じときだけ「再生中」を出す (別の一覧で同じ曲を見たときは出さない)
   val playingId = if (LocalPlaySource.current?.key == source.key) playingMediaStoreId else null
 
-  // 見出しは一覧の先頭の項目なので、読み進めると画面の外へ出る。少し上へ戻すだけで呼び出せるようにする
   val quickReturn = rememberQuickReturnState(listState)
 
   Box(modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().nestedScroll(quickReturn.connection)) {
       LazyColumn(
         state = listState,
-        // 選択中は下の操作バー (と画面下のナビゲーションバー) に最後の曲が隠れないようにする
         contentPadding = PaddingValues(bottom = maxOf(bottomPadding, SelectionBottomBarClearance + navigationBarHeight())),
         modifier = Modifier
           .weight(1f)
@@ -136,7 +121,7 @@ fun SelectableTrackList(
             onChange = { selected = it },
           ),
       ) {
-        // 見出しは選択中も残す (消すと一覧がずれる)。選択中のバーは上に重ねて出す
+        // 選択中も見出しを残す (消すと一覧がずれる)
         if (header != null) item(key = "header") { Box(Modifier.onSizeChanged { headerHeight = it.height }) { header() } }
         itemsIndexed(tracks, key = { _, t -> t.id }) { index, track ->
           val isSelected = track.id in selected
@@ -150,7 +135,6 @@ fun SelectableTrackList(
               if (selecting) {
                 selected = if (isSelected) selected - track.id else selected + track.id
               } else {
-                // 再生中の曲なら最初からにせず、そうでなければこの一覧として再生し、どちらもプレイヤー画面を開く
                 if (track.mediaStoreId != playingId) actions.play(tracks, index, source)
                 actions.openPlayer()
               }
@@ -160,7 +144,6 @@ fun SelectableTrackList(
         }
       }
     }
-    // 選択中は、上のバー (選択の数・すべて選択) が見出しの位置に重なるので、出さない
     if (header != null) QuickReturnHeader(quickReturn, enabled = !selecting, content = header)
     if (!selecting) {
       val offset = if (header != null) 1 else 0
@@ -181,7 +164,6 @@ fun SelectableTrackList(
         modifier = Modifier.align(Alignment.TopCenter).background(MaterialTheme.colorScheme.background),
       )
     }
-    // 選択を解くと下へ滑って消え、固定のメニューと入れ替わる (急に切り替わらないように)
     AnimatedSelectionBar(visible = selecting, modifier = Modifier.align(Alignment.BottomCenter)) {
       val n = selected.size
       val playNextDone = stringResource(R.string.message_play_next, n)
@@ -213,18 +195,13 @@ fun SelectableTrackList(
   }
 }
 
-/**
- * 長押しで選択を始め、そのまま指を動かすと通った範囲を選択する (縦の一覧)。
- * 長押しした項目が選択済みなら、なぞった範囲の選択を外す。
- * [keys]は選択に使うキーを一覧の順に並べたもの。一覧の項目のキー (items の key) と同じにする
- */
+/** [keys]は一覧の順に並べ、一覧の項目のkeyと同じ値にする */
 fun <K> Modifier.dragToSelect(
   state: LazyListState,
   keys: List<K>,
   currentSelection: () -> Set<K>,
   onStart: () -> Unit,
   onChange: (Set<K>) -> Unit,
-  /** 行の右端のこの幅は対象外 (ドラッグハンドル用) */
   excludeEnd: Dp = 0.dp,
 ): Modifier = dragToSelect(
   keys = keys,
@@ -236,7 +213,6 @@ fun <K> Modifier.dragToSelect(
   excludeEnd = excludeEnd,
 )
 
-/** [dragToSelect]の格子版。なぞった項目までを、並びの順 (左から右、上から下) の範囲で選ぶ */
 fun <K> Modifier.dragToSelect(
   state: LazyGridState,
   keys: List<K>,
@@ -259,7 +235,6 @@ fun <K> Modifier.dragToSelect(
 
 private fun <K> Modifier.dragToSelect(
   keys: List<K>,
-  /** 指の位置にある項目のキー (一覧の key)。項目の間などではnull */
   keyAt: (Offset) -> Any?,
   scrollBy: suspend (Float) -> Unit,
   currentSelection: () -> Set<K>,
@@ -289,7 +264,6 @@ private fun <K> Modifier.dragToSelect(
       }
     }
 
-    /** 指が上端・下端の帯にあるときのスクロールの速さ (1フレームあたりのpx)。端に近いほど速い */
     fun speedAt(y: Float): Float = when {
       y < edge -> -(edge - y.coerceAtLeast(0f)) / edge * 40f
       y > pointer.size.height - edge -> (y.coerceAtMost(pointer.size.height.toFloat()) - (pointer.size.height - edge)) / edge * 40f
@@ -299,7 +273,6 @@ private fun <K> Modifier.dragToSelect(
     pointer.awaitEachGesture {
       val down = awaitFirstDown(requireUnconsumed = false)
       if (down.position.x > size.width - excludeEnd.toPx()) return@awaitEachGesture
-      // 長押しになる前に指が動いたら通常のスクロールに任せる
       val longPress = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
       val i = indexAt(longPress.position) ?: return@awaitEachGesture
       anchor = i
@@ -310,7 +283,7 @@ private fun <K> Modifier.dragToSelect(
       onChange(if (adding) base + id else base - id)
       longPress.consume()
 
-      // 長押しの後の指の動きは、一覧のスクロールより先に受け取って範囲選択に使う
+      // 一覧のスクロールより先に受け取るため、Initialで待つ
       while (true) {
         val event = awaitPointerEvent(PointerEventPass.Initial)
         val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -321,10 +294,8 @@ private fun <K> Modifier.dragToSelect(
         lastPosition = change.position
         select(lastPosition)
         change.consume()
-        // 指が端にあるあいだは一覧を自動でスクロールし、指の下に来た曲まで選択を広げる
         if (speedAt(lastPosition.y) != 0f && autoScroll?.isActive != true) {
           autoScroll = scope.launch {
-            // 端に留まっているほど速くする (最初は1倍、約4秒で6倍)。端から離れると元に戻る
             val started = System.currentTimeMillis()
             while (isActive) {
               val speed = speedAt(lastPosition.y)
@@ -343,12 +314,9 @@ private fun <K> Modifier.dragToSelect(
   }
 }
 
-/** 自動スクロールが1倍ずつ速くなるまでの時間 (ミリ秒) */
 private const val AUTO_SCROLL_RAMP_MS = 800f
 
-/** 自動スクロールの速さの上限 (倍) */
 private const val AUTO_SCROLL_MAX_BOOST = 6f
 
-/** 画面下のナビゲーションバーの高さ */
 @Composable
 fun navigationBarHeight(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()

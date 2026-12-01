@@ -13,9 +13,6 @@ import java.nio.ByteOrder
 import me.mallows.kanade.audio.PcmCodec
 
 /**
- * AudioTrackを開く部分。ビットパーフェクト出力のときは、Media3が出すfloatを
- * ミキサーと同じ整数PCM (16bit・24bit・32bit) に戻してからAudioTrackに書く。
- *
  * Media3の [OutputConfig] の形式は書き換えない (音量のランプ処理などが形式を見てバッファを読むため)。
  * AudioTrackだけを別の形式で作り、書き込みのときに変換する。
  */
@@ -25,7 +22,6 @@ class KanadeOutputProvider(
   private val monitor: OutputMonitor,
 ) : ForwardingAudioOutputProvider(base) {
 
-  /** AudioTrackに渡す形式。nullならMedia3が決めた形式のまま */
   @Volatile var targetEncoding: Int? = null
 
   override fun getAudioOutput(config: OutputConfig): AudioOutput {
@@ -63,7 +59,6 @@ class KanadeOutputProvider(
   }
 }
 
-/** [from] のPCMを [to] に変換してから書き込む。同じ形式ならそのまま書く */
 @OptIn(UnstableApi::class)
 private class ConvertingAudioOutput(
   output: AudioOutput,
@@ -83,7 +78,6 @@ private class ConvertingAudioOutput(
 
   override fun write(buffer: ByteBuffer, encodedAccessUnitCount: Int, presentationTimeUs: Long): Boolean {
     if (from == to) return super.write(buffer, encodedAccessUnitCount, presentationTimeUs)
-    // 前回書き切れなかったバッファの続きでなければ、新しく変換する
     if (!pending || source !== buffer || buffer.position() != expectedPosition) {
       val samples = buffer.remaining() / inBytes
       if (work.size < samples) work = FloatArray(samples)
@@ -99,7 +93,7 @@ private class ConvertingAudioOutput(
       pending = true
     }
     val done = super.write(converted, encodedAccessUnitCount, presentationTimeUs)
-    // 書けたサンプル数だけ、元のバッファも進める (Media3は残りのバイト数で書き込み量を数える)
+    // Media3は元のバッファの残りのバイト数で書き込み量を数えるので、書けたサンプル数だけ元のバッファも進める
     val written = converted.position() / outBytes
     buffer.position(sourceStart + written * inBytes)
     expectedPosition = buffer.position()

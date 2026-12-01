@@ -12,7 +12,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-/** スリープタイマーの指示 (画面 → 再生サービス) */
 @OptIn(UnstableApi::class)
 object SleepCommand {
   const val ACTION = "me.mallows.kanade.SLEEP_TIMER"
@@ -27,7 +26,6 @@ object SleepCommand {
   }
 }
 
-/** 指定時間後、または今の曲の終わりで一時停止する (再生サービス側で動く) */
 @OptIn(UnstableApi::class)
 class SleepTimer(private val player: ExoPlayer, private val scope: CoroutineScope) {
 
@@ -36,7 +34,6 @@ class SleepTimer(private val player: ExoPlayer, private val scope: CoroutineScop
   private val listener = object : Player.Listener {
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
       if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
-        // 曲の終わりで止まったら、次からは通常どおり続けて再生する
         player.pauseAtEndOfMediaItems = false
         player.removeListener(this)
         Timber.d("スリープタイマー: 曲の終わりで停止")
@@ -44,7 +41,6 @@ class SleepTimer(private val player: ExoPlayer, private val scope: CoroutineScop
     }
   }
 
-  /** [minutes]分後に止める。[endOfTrack]なら今の曲の終わりで止める。両方なしなら解除 */
   fun set(minutes: Int, endOfTrack: Boolean) {
     cancel()
     when {

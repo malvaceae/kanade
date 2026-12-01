@@ -28,13 +28,11 @@ import me.mallows.kanade.core.domain.m3u.PathMatcher
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** 復元の結果 */
 data class RestoreResult(val settings: Int, val presets: Int, val playlists: Int, val missingTracks: Int)
 
 /**
- * 設定・EQの自作プリセット・プレイリストを1つのJSONファイルに書き出し、読み戻す。
- * プレイリストの曲はファイルのパスで持つため、別の端末や入れ直した後でも照合できる。
- * 復元では同じ名前のプリセット・プレイリストは飛ばす (何度復元しても増えない)。
+ * プレイリストの曲は、別の端末や入れ直した後でも照合できるよう、ファイルのパスで持つ。
+ * 何度復元しても増えないよう、同じ名前のプリセット・プレイリストは飛ばす。
  */
 @Singleton
 class BackupManager @Inject constructor(
@@ -99,7 +97,6 @@ class BackupManager @Inject constructor(
     val root = JSONObject(text)
     require(root.optString("app") == "kanade") { "Kanadeのバックアップではない" }
 
-    // 設定: 書かれている項目だけを上書きする
     val settings = root.optJSONObject("settings") ?: JSONObject()
     var settingCount = 0
     dataStore.edit { prefs ->
@@ -122,7 +119,6 @@ class BackupManager @Inject constructor(
       }
     }
 
-    // EQの自作プリセット
     val existingPresets = presetDao.observeAll().first().map { it.name }.toSet()
     val presets = root.optJSONArray("eqPresets") ?: JSONArray()
     var presetCount = 0
@@ -142,7 +138,6 @@ class BackupManager @Inject constructor(
       presetCount++
     }
 
-    // プレイリスト: パスで曲を照合する
     val existingLists = playlistDao.observePlaylists().first().map { it.name }.toMutableSet()
     val lists = root.optJSONArray("playlists") ?: JSONArray()
     val matcher = PathMatcher(files.list())

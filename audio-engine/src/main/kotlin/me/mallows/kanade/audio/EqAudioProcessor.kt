@@ -10,9 +10,8 @@ import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
 
 /**
- * PCM (16bit・24bit・32bit・float) を受け取り、floatにして [DspChain] を通し、floatで出す。
  * 16bitに落とさずにEQをかけるため、Media3の標準の処理の並びではなく、出力部品の手前で使う。
- * EQが無効でも常に通る (設定の切り替えを再生を止めずに反映するため)。
+ * 設定の切り替えを再生を止めずに反映するため、EQが無効でも常に通す。
  */
 @OptIn(UnstableApi::class)
 class EqAudioProcessor(private val chain: DspChain) : BaseAudioProcessor() {

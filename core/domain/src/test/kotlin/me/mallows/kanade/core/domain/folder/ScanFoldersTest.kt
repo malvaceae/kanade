@@ -62,7 +62,6 @@ class ScanFoldersTest {
     val plan = classify(stored = setOf(1, 2, 3, 4), included = setOf(1, 5), existing = setOf(1, 2, 3, 5))
     assertEquals(setOf(2L, 3L), plan.excluded)
     assertEquals(setOf(4L), plan.deleted)
-    // 選び直すと対象に戻る (対象外にも消すにも入らない)
     val again = classify(stored = setOf(1, 2, 3), included = setOf(1, 2, 3), existing = setOf(1, 2, 3))
     assertEquals(emptySet<Long>(), again.excluded)
     assertEquals(emptySet<Long>(), again.deleted)
@@ -74,7 +73,6 @@ class ScanFoldersTest {
     assertEquals(ScanFolder(ScanFolder.PRIMARY, "Music/Artist/"), ScanFolder.fromTree(ext, "primary:Music/Artist"))
     assertEquals(ScanFolder("78e7-171e", "Music/"), ScanFolder.fromTree(ext, "78E7-171E:Music"))
     assertEquals(ScanFolder(ScanFolder.PRIMARY, ""), ScanFolder.fromTree(ext, "primary:"))
-    // 外部ストレージ以外の提供元 (「ダウンロード」の一覧など) は扱わない
     assertNull(ScanFolder.fromTree("com.android.providers.downloads.documents", "msf:123"))
     assertNull(ScanFolder.fromTree(ext, "downloads"))
   }

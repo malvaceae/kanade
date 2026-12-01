@@ -34,7 +34,6 @@ import me.mallows.kanade.R
 import me.mallows.kanade.core.data.db.TrackEntity
 import me.mallows.kanade.ui.icons.KanadeIcons
 
-/** 選択モード中のチェック丸 */
 @Composable
 fun SelectionCheck(selected: Boolean, modifier: Modifier = Modifier) {
   val scheme = MaterialTheme.colorScheme
@@ -50,7 +49,6 @@ fun SelectionCheck(selected: Boolean, modifier: Modifier = Modifier) {
   }
 }
 
-/** 曲の一覧の1行 (64dp) */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TrackRow(
@@ -82,7 +80,6 @@ fun TrackRow(
         number != null -> Text(number.toString(), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
       }
     }
-    // スキャン対象外の曲 (プレイリストに残っている曲) は薄く出す
     val dim = if (track.excluded) Modifier.alpha(0.45f) else Modifier
     TrackArtwork(uri = track.uri, size = 44.dp, modifier = dim, video = track.isVideo)
     Column(modifier = Modifier.weight(1f).then(dim), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -109,7 +106,6 @@ fun TrackRow(
   }
 }
 
-/** アルバム・アーティストなどの一覧の1行 */
 @Composable
 fun GroupRow(
   title: String,
@@ -118,7 +114,7 @@ fun GroupRow(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   onLongClick: (() -> Unit)? = null,
-  /** 選択モードのときだけ、選んでいるかどうか (nullなら選択モードではない) */
+  /** nullなら選択モードではない */
   selected: Boolean? = null,
 ) {
   Row(
@@ -131,7 +127,6 @@ fun GroupRow(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(14.dp),
   ) {
-    // 選択中は、アルバムの格子と同じくアートワークの右上に丸い印を重ねる (行の中身を横にずらさない)
     Box {
       if (artUri != null) TrackArtwork(uri = artUri, size = 52.dp, cornerRadius = 8.dp)
       if (selected != null) {
@@ -153,7 +148,6 @@ fun GroupRow(
 private fun Modifier.combinedClickableCompat(onClick: () -> Unit, onLongClick: (() -> Unit)?) =
   combinedClickable(onClick = onClick, onLongClick = onLongClick)
 
-/** 小見出しの行 (件数とソートボタンなど) */
 @Composable
 fun ListHeader(text: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
   Row(

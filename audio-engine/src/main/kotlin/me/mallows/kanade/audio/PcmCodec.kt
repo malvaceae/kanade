@@ -3,13 +3,10 @@ package me.mallows.kanade.audio
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * 整数PCMとfloatの変換。
- * 16bit・24bitの値はfloatの仮数部 (24bit) に収まるため、float → 同じビット数の整数に戻すと元の値と一致する。
- */
+/** 16bit・24bitの値はfloatの仮数部 (24bit) に収まるので、floatを経由しても元の値に戻る */
 object PcmCodec {
 
-  /** 対応する形式 (Media3の C.ENCODING_* と同じ値) */
+  /** Media3の `C.ENCODING_*` と同じ値 */
   const val PCM_16BIT = 2
   const val PCM_FLOAT = 4
   const val PCM_24BIT = 0x15
@@ -32,7 +29,6 @@ object PcmCodec {
     else -> 0
   }
 
-  /** [input] の残りを読み、-1 ~ 1のfloatとして [out] に入れる。戻り値はサンプル数 */
   fun decode(input: ByteBuffer, encoding: Int, out: FloatArray): Int {
     val b = input.order(ByteOrder.LITTLE_ENDIAN)
     val count = b.remaining() / bytesPerSample(encoding)
@@ -50,7 +46,6 @@ object PcmCodec {
     return count
   }
 
-  /** floatを [encoding] の整数PCMにして [out] に書く。範囲外は丸める */
   fun encode(samples: FloatArray, count: Int, encoding: Int, out: ByteBuffer) {
     val b = out.order(ByteOrder.LITTLE_ENDIAN)
     when (encoding) {

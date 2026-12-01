@@ -23,7 +23,7 @@ class DitherTest {
 
   @Test
   fun 一段より小さい音もディザがあれば平均として残る() {
-    // 振幅0.4段の正弦波は、そのまま丸めると0になって消えるが、ディザがあれば平均として残る
+    // 振幅0.4段なので、ディザなしで丸めると0になる
     val n = 48_000
     val lsb = 1f / 32768
     val signal = FloatArray(n) { (0.4f * lsb * sin(2 * PI * 100.0 * it / 48_000)).toFloat() }
@@ -37,7 +37,6 @@ class DitherTest {
       PcmCodec.decode(buf, PcmCodec.PCM_16BIT, out)
       return out
     }
-    // 正弦波との相関 (含まれている成分の大きさ)
     fun correlation(x: FloatArray) = x.indices.sumOf { (x[it] * signal[it]).toDouble() }
     assertEquals(0.0, correlation(roundTrip(false)), 0.0)
     assertTrue(correlation(roundTrip(true)) > correlation(signal) * 0.5)

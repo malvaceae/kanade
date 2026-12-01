@@ -39,7 +39,6 @@ import androidx.compose.animation.AnimatedVisibility
 import me.mallows.kanade.ui.common.blockTouches
 import me.mallows.kanade.ui.icons.KanadeIcons
 
-/** 選択モードの上部バー: 「N曲を選択中」「すべて選択」「×」 */
 @Composable
 fun SelectionTopBar(
   count: Int,
@@ -48,7 +47,6 @@ fun SelectionTopBar(
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
   text: String = stringResource(R.string.selection_count, count),
-  /** 重ねる見出しの行と同じ高さにする (最初の行を隠さず、見出しも覗かせない) */
   height: Dp = 48.dp,
 ) {
   Row(
@@ -68,16 +66,14 @@ fun SelectionTopBar(
 }
 
 /**
- * 選択中に下の操作バーに最後の曲が隠れないよう、一覧の下に空ける余白 (ナビゲーションバーの分は含まない)。
- * 一覧の下の余白は、選択の有無で切り替えず、通常の余白とこの値の大きいほうに固定する。
- * 切り替えると、一番下までスクロールした状態で選択に入ったとき、余白が縮んで、一覧全体が下へずれる
+ * ナビゲーションバーの分は含まない。一覧の下の余白は、選択の有無で切り替えず、通常の余白とこの値の大きいほうに固定する。
+ * 切り替えると、一番下までスクロールした状態で選択に入ったとき、一覧全体が下へずれる
  */
 val SelectionBottomBarClearance = 88.dp
 
-/** 選択の操作バーの出入りの時間 (固定のメニューの出入りと同じにして、入れ替わって見えるようにする) */
+/** 固定のメニューの出入りと同じ時間にして、入れ替わって見えるようにする */
 const val SELECTION_BAR_MS = 220
 
-/** 選択の操作バーを、下から滑らせて出し入れする */
 @Composable
 fun AnimatedSelectionBar(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
   AnimatedVisibility(
@@ -88,7 +84,6 @@ fun AnimatedSelectionBar(visible: Boolean, modifier: Modifier = Modifier, conten
   ) { content() }
 }
 
-/** 操作バーのボタン */
 data class BarAction(
   val icon: ImageVector,
   val label: String,
@@ -96,13 +91,12 @@ data class BarAction(
   val onClick: () -> Unit,
 )
 
-/** 選択モードの下部バー。アイコンと短いラベルを横に並べる */
 @Composable
 fun SelectionBottomBar(actions: List<BarAction>, modifier: Modifier = Modifier) {
   Row(
     modifier = modifier
       .fillMaxWidth()
-      // 背景の色が付いている下の余白 (ナビゲーションバーの分) を押しても、背後の画面が反応しないようにする
+      // ナビゲーションバーの分の余白を押しても、背後の画面が反応しないようにする
       .blockTouches()
       .background(MaterialTheme.colorScheme.surfaceContainer)
       .navigationBarsPadding()
@@ -112,7 +106,6 @@ fun SelectionBottomBar(actions: List<BarAction>, modifier: Modifier = Modifier) 
     verticalAlignment = Alignment.CenterVertically,
   ) {
     actions.forEach { action ->
-      // アイコンだけでなく、ラベルを含むボタン全体を押せるようにする
       Column(
         modifier = Modifier
           .weight(1f)

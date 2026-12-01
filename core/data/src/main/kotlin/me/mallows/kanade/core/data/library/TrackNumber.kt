@@ -1,12 +1,8 @@
 package me.mallows.kanade.core.data.library
 
-/** ディスク番号とトラック番号 */
 data class TrackNumber(val disc: Int?, val track: Int?) {
   companion object {
-    /**
-     * MediaStoreのTRACK列を分解する。
-     * 1000以上の値は「ディスク番号 × 1000 + トラック番号」として扱う (例: 2003 → 2枚目の3曲目)。
-     */
+    /** MediaStoreのTRACK列は、1000以上なら「ディスク番号 × 1000 + トラック番号」 (例: 2003 → 2枚目の3曲目) */
     fun fromMediaStore(value: Int?): TrackNumber {
       if (value == null || value <= 0) return TrackNumber(null, null)
       if (value < 1000) return TrackNumber(null, value)

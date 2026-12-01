@@ -9,9 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 
 /**
- * 値を呼び出し側が持つスライダー。非推奨になった `Slider(value, onValueChange, ...)` と同じ動きにする。
- * 公式の置き換え例の `rememberSliderState(value)` は、渡した値を初期値にしか使わず、あとで外から値が変わっても追わない。
- * 再生位置のように外から値が変わるスライダーには使えないので、旧版と同じく、組み直すたびに値を状態へ入れる
+ * 非推奨の `Slider(value, onValueChange, ...)` と同じく、外から変わる値を追う。
+ * 公式の置き換え例の `rememberSliderState(value)` は値を初期値にしか使わないので、組み直すたびに値を状態へ入れる
  */
 @Composable
 fun ControlledSlider(

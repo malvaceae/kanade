@@ -8,7 +8,6 @@ import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** ファイルから読み取った曲の形式 */
 data class TrackFormat(
   val mime: String?,
   val sampleRate: Int?,
@@ -18,7 +17,6 @@ data class TrackFormat(
   val sizeBytes: Long?,
 )
 
-/** 曲のファイルを開いて形式を調べる */
 suspend fun readTrackFormat(context: Context, uri: String, durationMs: Long): TrackFormat = withContext(Dispatchers.IO) {
   val extractor = MediaExtractor()
   try {
@@ -54,7 +52,6 @@ private val WAV_MIMES = setOf("audio/raw", "audio/wav", "audio/x-wav", "audio/vn
 
 private fun MediaFormat.intOrNull(key: String): Int? = if (containsKey(key)) getInteger(key) else null
 
-/** ビット深度。PCMは符号化方式から、FLACなどは "bits-per-sample" から読む */
 private fun MediaFormat.bitDepth(): Int? {
   intOrNull("bits-per-sample")?.let { return it }
   return when (intOrNull(MediaFormat.KEY_PCM_ENCODING)) {
@@ -66,7 +63,6 @@ private fun MediaFormat.bitDepth(): Int? {
   }
 }
 
-/** 「audio/flac」→「FLAC」のように短い名前にする */
 fun shortFormatName(mime: String?): String? = when (mime) {
   null -> null
   "audio/raw", "audio/wav", "audio/x-wav", "audio/vnd.wave" -> "WAV (PCM)"

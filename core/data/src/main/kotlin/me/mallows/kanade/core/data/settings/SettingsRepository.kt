@@ -13,23 +13,20 @@ import kotlinx.coroutines.flow.map
 import me.mallows.kanade.core.domain.folder.ScanFolder
 import me.mallows.kanade.core.domain.folder.normalize
 
-/** 一覧のソート条件。[key]の意味は一覧ごとに決める */
 data class SortSetting(val key: String, val descending: Boolean)
 
-/** アプリの設定。DataStoreに保存する */
 @Singleton
 class SettingsRepository @Inject constructor(
   private val dataStore: DataStore<Preferences>,
 ) {
 
-  /** ライブラリのタブの並びと表示 ("TRACKS,!ALBUMS,..."、!は隠す)。未設定ならnull */
+  /** "TRACKS,!ALBUMS,..." の形 (!は隠す) */
   val libraryTabs: Flow<String?> = dataStore.data.map { it[LIBRARY_TABS] }
 
   suspend fun setLibraryTabs(value: String) {
     dataStore.edit { it[LIBRARY_TABS] = value }
   }
 
-  /** 一覧 ([category]) ごとに覚えているソート条件。未設定ならnull */
   fun sort(category: String): Flow<SortSetting?> = dataStore.data.map { prefs ->
     prefs[sortKey(category)]?.split(':')?.takeIf { it.size == 2 }?.let { SortSetting(it[0], it[1] == "desc") }
   }
@@ -38,7 +35,6 @@ class SettingsRepository @Inject constructor(
     dataStore.edit { it[sortKey(category)] = "${setting.key}:${if (setting.descending) "desc" else "asc"}" }
   }
 
-  /** 一覧ごとの表示形式 (リスト／グリッド) */
   fun gridView(category: String): Flow<Boolean?> = dataStore.data.map { prefs ->
     prefs[stringPreferencesKey("grid_$category")]?.toBooleanStrictOrNull()
   }
@@ -47,10 +43,7 @@ class SettingsRepository @Inject constructor(
     dataStore.edit { it[stringPreferencesKey("grid_$category")] = grid.toString() }
   }
 
-  /**
-   * スキャン対象のフォルダ。まだ保存していなければnull (初期値の「各ストレージのMusic/」を使う)。
-   * 空のリストは「1つも選んでいない」で、nullとは区別する
-   */
+  /** nullはまだ保存していない (初期値を使う)。空のリストは「1つも選んでいない」で、nullとは区別する */
   val scanFolders: Flow<List<ScanFolder>?> = dataStore.data.map { prefs ->
     prefs[SCAN_FOLDERS]?.mapNotNull(ScanFolder::decode)?.let(::normalize)
   }
@@ -59,7 +52,6 @@ class SettingsRepository @Inject constructor(
     dataStore.edit { it[SCAN_FOLDERS] = normalize(folders).map(ScanFolder::encode).toSet() }
   }
 
-  /** 初回のスキャンを済ませたか。済ませた後は、アプリを起動しただけではスキャンしない */
   val initialScanDone: Flow<Boolean> = dataStore.data.map { it[INITIAL_SCAN_DONE] == true }
 
   suspend fun setInitialScanDone() {

@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import me.mallows.kanade.core.domain.lyrics.Lyrics
 
-/** 再生中の曲の歌詞 (再生サービスが曲ごとに更新し、画面が読む) */
 @Singleton
 class LyricsMonitor @Inject constructor() {
   private val state = MutableStateFlow<CurrentLyrics?>(null)
@@ -25,21 +24,12 @@ class LyricsMonitor @Inject constructor() {
   }
 }
 
-/** [mediaId] の曲の歌詞。歌詞が無ければ [lyrics] はnull */
 data class CurrentLyrics(val mediaId: String, val lyrics: Lyrics?)
 
-/**
- * 今の曲 ([mediaId]) の歌詞。別の曲の歌詞が残っていても出さない。
- * 曲は、ライブラリの曲 (MediaStoreのIDの文字列) も、外から開いたファイル ("ext:" で始まる文字列) もあるので、IDの文字列そのもので比べる
- */
 fun CurrentLyrics?.forMedia(mediaId: String?): Lyrics? =
   if (this != null && mediaId != null && this.mediaId == mediaId) lyrics else null
 
-/**
- * 曲に埋め込まれた歌詞を読む。
- * FLAC・Oggは Vorbisコメント (LYRICS・UNSYNCEDLYRICS)、MP4は ©lyr (Media3はUSLTとして渡す)、
- * MP3は ID3のUSLT (Media3は解析しないため、ここで読む)。
- */
+/** MP4の©lyrはMedia3が `TextInformationFrame` のUSLTとして渡す。MP3のUSLTはMedia3が解析しないので、`BinaryFrame` から読む */
 @OptIn(UnstableApi::class)
 fun lyricsOf(format: Format?): Lyrics? {
   val metadata = format?.metadata ?: return null
@@ -68,7 +58,6 @@ private fun parseUslt(data: ByteArray): String? {
     else -> return null
   }
   var i = 4
-  // 説明を飛ばす (2バイト文字は偶数位置で区切る)
   while (i + terminator <= data.size) {
     if ((0 until terminator).all { data[i + it].toInt() == 0 }) break
     i += terminator

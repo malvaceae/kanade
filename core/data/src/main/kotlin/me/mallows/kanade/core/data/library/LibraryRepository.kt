@@ -31,14 +31,11 @@ import me.mallows.kanade.core.data.settings.SettingsRepository
 import me.mallows.kanade.core.domain.folder.ScanFolder
 import timber.log.Timber
 
-/** 曲をまとめる単位 */
 enum class GroupKind {
   ALBUM, ARTIST, FOLDER, GENRE,
-  /** 自動のリスト (最近追加・最近再生・よく再生) */
   RECENTLY_ADDED, RECENTLY_PLAYED, MOST_PLAYED,
 }
 
-/** 端末内の曲の一覧 */
 @Singleton
 class LibraryRepository @Inject constructor(
   private val db: KanadeDatabase,
@@ -49,18 +46,15 @@ class LibraryRepository @Inject constructor(
   private val settings: SettingsRepository,
 ) {
   private val scanLock = Mutex()
-  /** 画面を閉じても続ける処理 (スキャンなど) のスコープ */
   private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-  /** 画面を閉じても止めずに続ける (スキャンの途中で画面を離れても、読み直しを最後まで行う) */
+  /** スキャンの途中で画面を離れても読み直しを最後まで行うよう、画面のスコープとは別に走らせる */
   fun launchInBackground(block: suspend () -> Unit) {
     appScope.launch { block() }
   }
   private val _scanning = MutableStateFlow(false)
-  /** スキャン中か (どの画面から始めたスキャンでも) */
   val scanning: StateFlow<Boolean> = _scanning.asStateFlow()
   private val _scanResults = MutableSharedFlow<SyncResult>(extraBufferCapacity = 1)
-  /** スキャンが終わるたびに結果を流す */
   val scanResults: SharedFlow<SyncResult> = _scanResults.asSharedFlow()
 
   val tracks: Flow<List<TrackEntity>> = trackDao.observeAll()
@@ -81,7 +75,7 @@ class LibraryRepository @Inject constructor(
   fun groupTracks(kind: GroupKind, name: String?): Flow<List<TrackEntity>> = when (kind) {
     GroupKind.ARTIST -> trackDao.observeArtistTracks(name)
     GroupKind.FOLDER -> {
-      // nameは「ボリューム名:フォルダ」(observeFoldersで作る)
+      // nameは「ボリューム名:フォルダ」 (observeFoldersで作る)
       val key = name.orEmpty()
       trackDao.observeFolderTracks(key.substringBefore(':'), key.substringAfter(':'))
     }
@@ -99,15 +93,10 @@ class LibraryRepository @Inject constructor(
     return ids.mapNotNull(byId::get)
   }
 
-  /** 今の対象フォルダ。まだ選んでいなければ、今あるストレージそれぞれの「Music/」 */
   suspend fun scanFolders(): List<ScanFolder> =
     settings.scanFolders.first() ?: ScanFolder.defaults(withContext(Dispatchers.IO) { scanner.volumes() })
 
-  /**
-   * MediaStoreを読み直してデータベースに反映する。音楽ファイルの読み取り権限が必要。
-   * 対象フォルダの外になった曲は消さずに印を付け、端末から消えた曲だけを消す。
-   * 同時に2つ走らないよう、前のスキャンが終わるのを待つ。
-   */
+  /** 音楽ファイルの読み取り権限が必要 */
   suspend fun rescan(): SyncResult = scanLock.withLock {
     _scanning.value = true
     try {
@@ -115,7 +104,7 @@ class LibraryRepository @Inject constructor(
       val result = withContext(Dispatchers.IO) {
         // MediaStoreの問い合わせはトランザクションの外で行い、DBへの書き込みだけをまとめる
         val included = scanner.scan(folders)
-        // 動画を読む権限がないときは、動画が端末から消えたのではなく読めないだけなので、消さずに隠したままにする
+        // 動画を読む権限がないときは、消えたのではなく読めないだけなので、消さずに残す
         val existing = if (scanner.canReadVideo()) scanner.existingIds() else scanner.existingIds() + trackDao.videoIds()
         db.withTransaction {
           trackDao.sync(included, existing).also { playlistDao.deleteOrphans() }
@@ -130,32 +119,26 @@ class LibraryRepository @Inject constructor(
     }
   }
 
-  /** 本当の初回 (まだ1度もスキャンしていない) ときだけスキャンする。アプリを起動しただけでは読み直さない */
   suspend fun rescanIfFirstTime() {
     if (!settings.initialScanDone.first()) rescan()
   }
 
-  /** 対象フォルダを保存して読み直す (0件でも保存する。そのときライブラリは空になる) */
   suspend fun setScanFolders(folders: List<ScanFolder>) {
     settings.setScanFolders(folders)
     rescan()
   }
 
 
-  /** [folders]それぞれの配下の曲数 (端末にある音楽ファイルの数)。フォルダの選択画面に出す */
   suspend fun trackCounts(folders: List<ScanFolder>): Map<ScanFolder, Int> = withContext(Dispatchers.IO) {
     val counts = scanner.folderCounts()
     folders.associateWith { f -> counts.filter { (volume, path, _) -> f.contains(volume, path) }.sumOf { it.third } }
   }
 
 
-  /** ボリューム名 → 画面に出す名前 */
   fun volumeLabels(): Map<String, String> = scanner.volumeLabels()
 
-  /** スキャン対象外の曲のMediaStoreのID。再生キューで薄く出し、再生では飛ばすのに使う */
   val excludedIds: Flow<Set<Long>> = trackDao.observeExcludedIds().map { it.toSet() }
 
 }
 
-/** 自動のリストに出す最大の曲数 */
 private const val SMART_LIMIT = 100

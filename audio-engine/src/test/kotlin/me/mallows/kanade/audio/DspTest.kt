@@ -40,13 +40,12 @@ class DspTest {
     assertEquals(0.0, high.magnitudeDb(100.0, fs), 0.2)
   }
 
-  /** 正弦波を通して、出力の大きさ (dB) を測る */
   private fun gainOfSine(chain: DspChain, freq: Double, amplitude: Double = 0.1, sampleRate: Int = 48_000): Double {
     chain.configure(sampleRate, 2)
-    val frames = sampleRate // 1秒
+    val frames = sampleRate
     val buf = FloatArray(frames * 2) { i -> (amplitude * sin(2 * PI * freq * (i / 2) / sampleRate)).toFloat() }
     chain.process(buf, buf.size)
-    // 立ち上がりを除いた後半で測る
+    // 立ち上がりを除くため後半で測る
     val tail = buf.copyOfRange(buf.size / 2, buf.size)
     val rms = sqrt(tail.sumOf { (it * it).toDouble() } / tail.size)
     return 20 * log10(rms / (amplitude / sqrt(2.0)))
@@ -60,7 +59,7 @@ class DspTest {
     assertEquals(0.0, gainOfSine(chain, 62.0), 0.3)
   }
 
-  /** 再生中に設定を変えたとき、隣り合うサンプルの差の最大 (変更の前後と、落ち着いた後) */
+  /** 隣り合うサンプルの差の最大 (変更の直後、落ち着いた後) */
   private fun jumpsAroundChange(before: EqSettings, after: EqSettings): Pair<Double, Double> {
     val fs = 48_000
     val chain = DspChain()
@@ -71,7 +70,7 @@ class DspTest {
     var last = 0f
     var changeMax = 0.0
     var steadyMax = 0.0
-    for (b in 0 until 200) { // 2秒
+    for (b in 0 until 200) {
       if (b == 100) chain.update(after)
       val buf = FloatArray(block * 2) { i -> (0.3 * sin(2 * PI * 200.0 * (phase + i / 2) / fs)).toFloat() }
       phase += block
@@ -91,7 +90,6 @@ class DspTest {
     val flat = EqSettings(enabled = true, limiter = false)
     val boosted = flat.withBand(3, 12f).copy(preampDb = -6f) // 250Hz +12dB
     val (change, steady) = jumpsAroundChange(flat, boosted)
-    // 変更の途中の変化は、変更前後どちらの音より大きく跳ねない
     val (_, before) = jumpsAroundChange(flat, flat)
     assertTrue("変更中 $change / 前 $before / 後 $steady", change <= maxOf(before, steady) * 1.05)
   }
@@ -105,7 +103,6 @@ class DspTest {
     assertTrue("変更中 $change / 前 $before / 後 $steady", change <= maxOf(before, steady) * 1.05)
   }
 
-  /** 左だけに音がある信号を通して、落ち着いた後の左右の最大値を返す */
   private fun leftOnlyThrough(settings: EqSettings): Pair<Double, Double> {
     val chain = DspChain()
     chain.update(settings)
@@ -171,7 +168,7 @@ class DspTest {
       val chain = DspChain()
       chain.update(EqSettings(enabled = true, bands = listOf(15f, -15f, 15f, -15f, 15f, -15f, 15f, -15f, 15f, -15f), bassDb = 12f, trebleDb = -12f))
       chain.configure(rate, 2)
-      val buf = FloatArray(rate * 2) { i -> ((i * 7919 % 2001) / 1000.0 - 1.0).toFloat() * 0.5f } // ノイズに近い信号
+      val buf = FloatArray(rate * 2) { i -> ((i * 7919 % 2001) / 1000.0 - 1.0).toFloat() * 0.5f }
       chain.process(buf, buf.size)
       assertTrue("rate=$rate", buf.all { it.isFinite() && abs(it) <= 1f })
     }
@@ -186,13 +183,12 @@ class DspTest {
 
   @Test
   fun 処理は再生に十分間に合う速さ() {
-    // 192kHz・ステレオ・全バンド有効 (バランスとモノラルも) で10秒分を処理し、実時間の20%未満で終わることを確かめる。
-    // CIのマシンは遅く、ほかの処理と重なると時間がぶれるため、数回測って最も速い回で判断する (目安)
+    // CIでは時間がぶれるため、数回測って最も速い回で判断する
     val chain = DspChain()
     chain.update(EqSettings(enabled = true, bands = List(10) { 3f }, bassDb = 3f, trebleDb = 3f, balance = 0.2f, mono = true))
     chain.configure(192_000, 2)
     val buf = FloatArray(192_000 * 2) { 0.1f }
-    repeat(5) { chain.process(buf, buf.size) } // ウォームアップ
+    repeat(5) { chain.process(buf, buf.size) }
     val best = (1..3).minOf {
       val start = System.nanoTime()
       repeat(10) { chain.process(buf, buf.size) }

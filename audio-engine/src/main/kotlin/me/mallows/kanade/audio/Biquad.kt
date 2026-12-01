@@ -7,10 +7,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/**
- * 2次IIRフィルター (biquad) の係数。a0で正規化済み。
- * 係数の式は RBJ Audio EQ Cookbook による。
- */
+/** 係数の式はRBJ Audio EQ Cookbookによる。a0で正規化済み */
 data class BiquadCoefficients(
   val b0: Double,
   val b1: Double,
@@ -18,10 +15,8 @@ data class BiquadCoefficients(
   val a1: Double,
   val a2: Double,
 ) {
-  /** 素通し (何もしない) か */
   val isIdentity: Boolean get() = b0 == 1.0 && b1 == 0.0 && b2 == 0.0 && a1 == 0.0 && a2 == 0.0
 
-  /** 周波数[freq]での増幅量 (dB) */
   fun magnitudeDb(freq: Double, sampleRate: Double): Double {
     val w = 2 * PI * freq / sampleRate
     val cw = cos(w)
@@ -43,7 +38,6 @@ data class BiquadCoefficients(
     private fun normalize(b0: Double, b1: Double, b2: Double, a0: Double, a1: Double, a2: Double) =
       BiquadCoefficients(b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0)
 
-    /** ピーキング (指定の周波数の周りだけを上げ下げする) */
     fun peaking(freq: Double, gainDb: Double, q: Double, sampleRate: Double): BiquadCoefficients {
       if (gainDb == 0.0 || freq >= sampleRate / 2) return IDENTITY
       val a = 10.0.pow(gainDb / 40)
@@ -56,7 +50,6 @@ data class BiquadCoefficients(
       )
     }
 
-    /** ローシェルフ (指定の周波数より下をまとめて上げ下げする)。Bass用 */
     fun lowShelf(freq: Double, gainDb: Double, sampleRate: Double, slope: Double = 1.0): BiquadCoefficients {
       if (gainDb == 0.0) return IDENTITY
       val a = 10.0.pow(gainDb / 40)
@@ -74,7 +67,6 @@ data class BiquadCoefficients(
       )
     }
 
-    /** ハイシェルフ (指定の周波数より上をまとめて上げ下げする)。Treble用 */
     fun highShelf(freq: Double, gainDb: Double, sampleRate: Double, slope: Double = 1.0): BiquadCoefficients {
       if (gainDb == 0.0 || freq >= sampleRate / 2) return IDENTITY
       val a = 10.0.pow(gainDb / 40)
@@ -94,7 +86,7 @@ data class BiquadCoefficients(
   }
 }
 
-/** 1チャンネル分のフィルターの状態 (転置直接形II)。計算はdoubleで行い、低い周波数でも精度を保つ */
+/** 転置直接形II。低い周波数でも精度を保つため、doubleで計算する */
 class BiquadState {
   private var z1 = 0.0
   private var z2 = 0.0

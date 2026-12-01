@@ -10,18 +10,15 @@ import javax.inject.Singleton
 import me.mallows.kanade.core.data.library.StorageVolumes
 import me.mallows.kanade.core.domain.folder.StoragePaths
 
-/** 端末内の曲のファイルのパス (M3Uやバックアップで、曲を端末をまたいで指すために使う) */
 @Singleton
 class LibraryFiles @Inject constructor(
   @param:ApplicationContext private val context: Context,
   private val storage: StorageVolumes,
 ) {
 
-  /** (MediaStoreのID, 「Music/Album/曲.flac」のようなパス)。[ids] を渡すとその曲だけ */
   fun list(ids: List<Long>? = null): List<Pair<Long, String>> {
     if (ids != null && ids.isEmpty()) return emptyList()
     val modern = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-    // API 28以下は、RELATIVE_PATHがないので、絶対パスから作る
     val roots = if (modern) emptyList() else storage.list().map { it.root }
     val projection = arrayOf(
       MediaStore.Audio.Media._ID,
@@ -41,10 +38,7 @@ class LibraryFiles @Inject constructor(
     return result
   }
 
-  /**
-   * (MediaStoreのID → 絶対パス)。M3Uの書き出しで、ほかのプレイヤーも読めるパスにするために使う。
-   * パスの先頭は曲のあるストレージの根 (内部ストレージは「/storage/emulated/0」、SDカードは「/storage/1234-ABCD」など)
-   */
+  /** M3Uの書き出しで、ほかのプレイヤーも読めるパスにするために使う */
   fun absolutePaths(ids: List<Long>): Map<Long, String> {
     if (ids.isEmpty()) return emptyMap()
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return absolutePathsFromData(ids)
@@ -70,7 +64,6 @@ class LibraryFiles @Inject constructor(
     return result
   }
 
-  /** API 28以下: 絶対パス (`DATA`) がそのまま使える */
   private fun absolutePathsFromData(ids: List<Long>): Map<Long, String> {
     val result = HashMap<Long, String>()
     for (chunk in ids.distinct().chunked(500)) {
@@ -84,7 +77,6 @@ class LibraryFiles @Inject constructor(
     return result
   }
 
-  /** ボリューム名 → 根のパス (つながっているストレージだけ)。API 30以上はOSに聞き、API 29はアプリの外部ファイル用フォルダから求める */
   private fun storageRoots(): Map<String, String> {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return storage.list().associate { it.name to it.root }
     val manager = context.getSystemService(StorageManager::class.java) ?: return emptyMap()
@@ -102,7 +94,7 @@ class LibraryFiles @Inject constructor(
   private companion object {
     const val PRIMARY_ROOT = "/storage/emulated/0"
 
-    /** 曲の絶対パスの列。API 29で非推奨だが、API 28以下では、これでしか場所が分からないので使う */
+    /** API 29で非推奨だが、API 28以下ではこれでしか場所が分からない */
     @Suppress("DEPRECATION")
     val DATA: String = MediaStore.Audio.Media.DATA
   }

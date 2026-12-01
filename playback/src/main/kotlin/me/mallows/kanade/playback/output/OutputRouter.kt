@@ -17,15 +17,10 @@ import javax.inject.Singleton
 import me.mallows.kanade.audio.PcmCodec
 import timber.log.Timber
 
-/** ビットパーフェクトの交渉結果。[targetEncoding] は端末に渡す整数PCMの形式 */
 data class Negotiation(val state: BitPerfectState, val targetEncoding: Int? = null) {
   val active: Boolean get() = state == BitPerfectState.ACTIVE
 }
 
-/**
- * 出力先の監視と、USB DACのビットパーフェクト出力の設定。
- * ビットパーフェクトはAndroid 14 (API 34) 以降の `setPreferredMixerAttributes` を使う。
- */
 @Singleton
 class OutputRouter @Inject constructor(
   @ApplicationContext context: Context,
@@ -33,16 +28,14 @@ class OutputRouter @Inject constructor(
 ) {
   private val audioManager = context.getSystemService(AudioManager::class.java)
 
-  /** プレイヤーと同じ用途 (音楽) の属性。ミキサー属性はこの用途に対して設定する */
+  /** ミキサー属性はこの用途に対して効くので、プレイヤーの属性と同じにする */
   private val attributes = AudioAttributes.Builder()
     .setUsage(AudioAttributes.USAGE_MEDIA)
     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
     .build()
 
-  /** 設定の「USBビットパーフェクト」 */
   @Volatile var bitPerfectEnabled: Boolean = false
 
-  /** ミキサー属性を設定したデバイス (解除するため) */
   private var mixerDevice: AudioDeviceInfo? = null
 
   private val callback = object : AudioDeviceCallback() {
@@ -64,7 +57,6 @@ class OutputRouter @Inject constructor(
     clearMixer()
   }
 
-  /** 音楽の出力先。Android 13以降は実際の経路、12は接続中の機器から推定する */
   fun currentDevice(): AudioDeviceInfo? {
     if (Build.VERSION.SDK_INT >= 33) {
       runCatching { audioManager.getAudioDevicesForAttributes(attributes) }
@@ -86,7 +78,7 @@ class OutputRouter @Inject constructor(
         described == null || described.kind != DeviceKind.USB -> BitPerfectState.NOT_USB
         described.bitPerfectRates.isEmpty() -> BitPerfectState.UNSUPPORTED_DEVICE
         info.bitPerfect == BitPerfectState.ACTIVE || info.bitPerfect == BitPerfectState.UNSUPPORTED_FORMAT -> info.bitPerfect
-        // 出力の形式は曲を開くときに決まるため、次の曲 (または再生し直し) から反映される
+        // 出力の形式は曲を開くときに決まるので、次の曲 (または再生し直し) から反映される
         else -> BitPerfectState.WAITING
       }
       info.copy(device = described, bitPerfect = state)
@@ -94,9 +86,8 @@ class OutputRouter @Inject constructor(
   }
 
   /**
-   * 次に流す曲の形式に合わせて、ビットパーフェクト出力を設定する。再生スレッドから呼ぶ。
+   * 再生スレッドから呼ぶ。
    * @param sourceEncoding 音源のビット深度 (分かれば)。デコーダーがfloatを出すときに使う
-   * @param inputEncoding 出力部品に届く形式
    */
   fun negotiate(sourceEncoding: Int?, inputEncoding: Int, sampleRate: Int, channels: Int): Negotiation {
     if (Build.VERSION.SDK_INT < 34) return Negotiation(BitPerfectState.UNAVAILABLE)
@@ -144,10 +135,7 @@ class OutputRouter @Inject constructor(
     return Negotiation(BitPerfectState.UNSUPPORTED_FORMAT)
   }
 
-  /**
-   * 端末に渡す形式の候補。音源と同じビット深度を優先し、無ければ値を変えずに入る、より大きい整数にする。
-   * (16bitの値は24bit・32bitに、24bitの値は32bitに、そのまま入る)
-   */
+  /** 音源と同じビット深度を優先し、無ければ値を変えずに入る、より大きい整数にする */
   private fun candidates(sourceEncoding: Int?, inputEncoding: Int): List<Int> {
     val exact = when {
       inputEncoding != PcmCodec.PCM_FLOAT -> inputEncoding
@@ -182,7 +170,6 @@ class OutputRouter @Inject constructor(
     val kind = kindOf(device.type)
     var rates = device.sampleRates.toList()
     var encodings = device.encodings.toList()
-    // Android 13以降は、端末が直接受け付ける形式 (ミキサーを通さない経路) も見る
     if (Build.VERSION.SDK_INT >= 33) {
       runCatching { audioManager.getDirectProfilesForAttributes(attributes) }.getOrNull()?.let { profiles ->
         rates = (rates + profiles.flatMap { it.sampleRates.toList() }).distinct()

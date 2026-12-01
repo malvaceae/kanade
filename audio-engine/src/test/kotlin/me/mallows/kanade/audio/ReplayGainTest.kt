@@ -35,7 +35,7 @@ class ReplayGainTest {
 
   @Test
   fun ピークを超えて持ち上げない() {
-    // +6dBの指定でも、ピークが0.8なら1/0.8倍 (約+1.9dB) までにする
+    // ピークが0.8なら1/0.8倍まで
     val gain = ReplayGain(trackGainDb = 6f, trackPeak = 0.8f).linearGain(ReplayGainMode.TRACK)
     assertEquals(1.25, gain, 1e-6)
     assertTrue(gain * 0.8f <= 1.0 + 1e-6)

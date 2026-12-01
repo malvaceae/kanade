@@ -9,10 +9,8 @@ import me.mallows.kanade.core.data.db.PlaylistSummary
 import me.mallows.kanade.core.data.db.TrackEntity
 import me.mallows.kanade.core.data.settings.SortSetting
 
-/** 文字の並べ方: 数字・記号 → 英字 → かな → 漢字の順 (詳しくは TextOrder) */
 private val collator: Comparator<String> = TextOrder
 
-/** 値がないものは常に後ろ */
 private fun <T> nullsLastBy(selector: (T) -> String?): Comparator<T> = Comparator { a, b ->
   val x = selector(a)
   val y = selector(b)
@@ -24,7 +22,6 @@ private fun <T> nullsLastBy(selector: (T) -> String?): Comparator<T> = Comparato
   }
 }
 
-/** ソートの選択肢 */
 interface SortOption<T> {
   val key: String
   @get:StringRes val label: Int
@@ -48,7 +45,7 @@ enum class AlbumSort(override val key: String, override val label: Int, override
   DATE_ADDED("date_added", R.string.sort_date_added, compareBy { it.dateAdded }),
 }
 
-/** アーティストの画面のアルバムの並べ方 (アーティストはどれも同じなので除く) */
+/** アーティストはどれも同じなので、ARTISTを除く */
 val ARTIST_ALBUM_SORTS: Array<AlbumSort> by lazy { arrayOf(AlbumSort.YEAR, AlbumSort.TITLE, AlbumSort.DATE_ADDED) }
 
 enum class GroupSort(override val key: String, override val label: Int, override val comparator: Comparator<GroupSummary>) : SortOption<GroupSummary> {
@@ -56,7 +53,6 @@ enum class GroupSort(override val key: String, override val label: Int, override
   TRACK_COUNT("track_count", R.string.sort_track_count, compareBy<GroupSummary> { it.trackCount }.then(nullsLastBy { it.name })),
 }
 
-/** プレイリストの一覧の並べ方 (日時は、昇順で古い順) */
 enum class PlaylistListSort(override val key: String, override val label: Int, override val comparator: Comparator<PlaylistSummary>) : SortOption<PlaylistSummary> {
   NAME("name", R.string.sort_name, nullsLastBy { it.name }),
   CREATED("created", R.string.sort_created, compareBy<PlaylistSummary> { it.createdAt }.then(nullsLastBy { it.name })),
@@ -64,7 +60,6 @@ enum class PlaylistListSort(override val key: String, override val label: Int, o
   TRACK_COUNT("track_count", R.string.sort_track_count, compareBy<PlaylistSummary> { it.trackCount }.then(nullsLastBy { it.name })),
 }
 
-/** 保存されたソート条件で並べる。条件がなければ[default] (昇順) */
 fun <T, S> List<T>.sortedWith(setting: SortSetting?, options: Array<S>, default: S): List<T> where S : SortOption<T> {
   val option = options.firstOrNull { it.key == setting?.key } ?: default
   val sorted = sortedWith(option.comparator)

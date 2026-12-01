@@ -45,13 +45,12 @@ import me.mallows.kanade.ui.common.rememberFullSheetState
 import me.mallows.kanade.ui.common.showMessage
 import me.mallows.kanade.ui.icons.KanadeIcons
 
-/** 曲をどのプレイリストに入れるか選ぶシート。重複があれば確認する */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddToPlaylistSheet(
   tracks: List<TrackEntity>,
   onDismiss: () -> Unit,
-  /** 追加し終えたときのメッセージを出す (シートを閉じた後も出せるよう、呼び出し元で出す) */
+  /** シートを閉じた後も出せるよう、メッセージは呼び出し元で出す */
   onMessage: (String) -> Unit,
   viewModel: PlaylistsViewModel = hiltViewModel(),
 ) {
@@ -59,7 +58,6 @@ fun AddToPlaylistSheet(
   val scope = rememberCoroutineScope()
   val snackbar = LocalSnackbarHost.current
   var creating by remember { mutableStateOf(false) }
-  /** 重複の確認中: プレイリストIDと名前、重複している曲 */
   var confirm by remember { mutableStateOf<Triple<Long, String, Set<Long>>?>(null) }
   val ids = tracks.map { it.id }
   val res = LocalResources.current

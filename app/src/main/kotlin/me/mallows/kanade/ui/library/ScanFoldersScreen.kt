@@ -41,10 +41,6 @@ import me.mallows.kanade.core.domain.folder.ScanFolder
 import me.mallows.kanade.ui.common.LocalShowMessage
 import me.mallows.kanade.ui.icons.KanadeIcons
 
-/**
- * スキャン対象のフォルダ。選んだフォルダの一覧に、Androidの標準のフォルダ選択の画面でフォルダを足す。
- * 「保存」で保存して読み直す。戻る・「キャンセル」では保存しない
- */
 @Composable
 fun ScanFoldersScreen(onBack: () -> Unit, viewModel: ScanFoldersViewModel = hiltViewModel()) {
   val selected by viewModel.selected.collectAsStateWithLifecycle()
@@ -52,7 +48,7 @@ fun ScanFoldersScreen(onBack: () -> Unit, viewModel: ScanFoldersViewModel = hilt
   val showMessage = LocalShowMessage.current
   val res = LocalResources.current
 
-  // 標準のフォルダ選択。選んだフォルダの場所だけを受け取り、開く許可は保存しない (曲はMediaStoreから読む)
+  // 曲はMediaStoreから読むので、フォルダを開く許可は保存しない
   val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
     if (uri == null) return@rememberLauncherForActivityResult
     val folder = ScanFolder.fromTree(uri.authority, DocumentsContract.getTreeDocumentId(uri))
@@ -62,7 +58,6 @@ fun ScanFoldersScreen(onBack: () -> Unit, viewModel: ScanFoldersViewModel = hilt
         showMessage(res.getString(R.string.message_folder_already_included))
     }
   }
-  // 最初は内部ストレージの「Music」を開く
   val musicUri = DocumentsContract.buildDocumentUri(ScanFolder.EXTERNAL_STORAGE_AUTHORITY, "primary:Music")
 
   Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -125,7 +120,6 @@ fun ScanFoldersScreen(onBack: () -> Unit, viewModel: ScanFoldersViewModel = hilt
   }
 }
 
-/** 「Music › Artist」の形。ストレージ全体なら「ストレージ全体」 */
 @Composable
 private fun folderName(folder: ScanFolder): String =
   folder.relativePath.trimEnd('/').replace("/", " › ").ifEmpty { stringResource(R.string.scan_folders_whole_storage) }

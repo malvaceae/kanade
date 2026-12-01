@@ -59,32 +59,21 @@ import me.mallows.kanade.ui.selection.TrackActions
 import me.mallows.kanade.ui.selection.dragToSelect
 import me.mallows.kanade.ui.selection.navigationBarHeight
 
-/** アルバムの格子の左右の余白 */
 val GRID_SIDE_PADDING = 12.dp
 
-/**
- * アルバムの一覧 (格子か一覧)。ライブラリのアルバムとアーティストの中のアルバムで同じ見せ方にする。
- * 長押しで選択を始め、そのまま指を動かすと範囲で選べる (格子も)
- */
 @Composable
 fun AlbumCollection(
   albums: List<AlbumSummary>,
-  /** 格子で並べるか (ライブラリのアルバムと同じ設定) */
   grid: Boolean,
-  /** 各アルバムの2行目に曲数と並べて出すもの (ライブラリではアーティスト)。nullなら曲数だけを出す */
   secondLine: @Composable (AlbumSummary) -> String?,
-  /** 一番上の行。格子のときは左右の余白を付けずに画面の幅で出す */
   header: @Composable (Modifier) -> Unit,
   onOpen: (albumId: String?, title: String) -> Unit,
-  /** まとめて再生したときの再生元の名前 */
   sourceTitle: String,
   load: suspend (GroupTarget) -> List<TrackEntity>,
   actions: TrackActions,
   bottomPadding: Dp,
 ) {
-  // 長押しで選択を始める。選択中は押すたびに選択を切り替える
   var selectedKeys by rememberSaveable { mutableStateOf(setOf<String>()) }
-  /** 一番上の行の高さ (px)。選択中の上のバーをこの高さにして、ぴったり重ねる */
   var headerHeight by remember { mutableIntStateOf(0) }
   val density = LocalDensity.current
   val unknown = stringResource(R.string.unknown_album)
@@ -94,14 +83,12 @@ fun AlbumCollection(
   val toggle = { a: AlbumSummary -> val k = keyOf(a); selectedKeys = if (k in selectedKeys) selectedKeys - k else selectedKeys + k }
   val click = { a: AlbumSummary -> if (selecting) toggle(a) else onOpen(a.albumId?.toString(), titleOf(a)) }
   val padding = maxOf(bottomPadding, SelectionBottomBarClearance + navigationBarHeight())
-  // 長押ししたまま指を動かすと、通ったアルバムまでをまとめて選ぶ (曲の一覧と同じ)
   val haptic = LocalHapticFeedback.current
   val keys = albums.map(keyOf)
   val gridState = rememberLazyGridState()
   val listState = rememberLazyListState()
   val measuredHeader = Modifier.onSizeChanged { headerHeight = it.height }
-  // 一番上の行 (件数・表示の切り替え・並べ替え、アーティストではシャッフルと再生) は、読み進めると画面の外へ出る。
-  // 少し上へ戻すだけで呼び出せるようにする (曲の一覧と同じ)。格子と一覧で、動かす状態が別なので、それぞれ持つ
+  // 格子と一覧で動かす状態が別なので、それぞれ持つ
   val quickReturnGrid = rememberQuickReturnState(gridState)
   val quickReturnList = rememberQuickReturnState(listState)
   val quickReturn = if (grid) quickReturnGrid else quickReturnList
@@ -121,7 +108,7 @@ fun AlbumCollection(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
       ) {
-        // 格子の左右の余白を見出しには付けず、ほかの画面と同じ位置にボタンを置く
+        // 見出しは格子の左右の余白の外まで広げ、ほかの画面と同じ位置にボタンを置く
         item(span = { GridItemSpan(maxLineSpan) }) {
           header(
             Modifier
@@ -140,7 +127,6 @@ fun AlbumCollection(
             BoxWithConstraints {
               TrackArtwork(uri = album.artUri, size = maxWidth, cornerRadius = 10.dp)
               if (selecting) {
-                // 選んだアルバムは薄く覆い、右上に印を出す
                 if (isSelected) {
                   Box(Modifier.matchParentSize().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)))
                 }
@@ -153,7 +139,7 @@ fun AlbumCollection(
             }
             Spacer(Modifier.height(6.dp))
             Text(titleOf(album), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            // 2行目がなければ曲数を出す (格子の高さをそろえる)
+            // 2行目がなくても曲数を出して、格子の高さをそろえる
             Text(
               secondLine(album) ?: pluralStringResource(R.plurals.track_count, album.trackCount, album.trackCount),
               style = MaterialTheme.typography.bodySmall,
@@ -191,7 +177,7 @@ fun AlbumCollection(
         }
       }
     }
-    // 選択中は、上のバーが一番上の行の位置に出るので、重ねない。格子の見出しは、画面の幅いっぱいに出す作りなので、そのまま渡す
+    // 選択中は上のバーがこの位置に出るので出さない。格子の見出しは画面の幅で出す作りなので、Modifierはそのまま渡す
     QuickReturnHeader(quickReturn, enabled = !selecting) { header(Modifier) }
     GroupSelectionBars(
       selected = albums.filter { keyOf(it) in selectedKeys }.map { GroupTarget(GroupKind.ALBUM, it.albumId?.toString(), titleOf(it)) },

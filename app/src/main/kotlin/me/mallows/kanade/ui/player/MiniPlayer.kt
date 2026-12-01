@@ -32,7 +32,6 @@ import me.mallows.kanade.playback.PlayerState
 import me.mallows.kanade.ui.common.TrackArtwork
 import me.mallows.kanade.ui.icons.KanadeIcons
 
-/** 画面下に常に出す小さなプレイヤー。タップでプレイヤー画面を開く */
 @Composable
 fun MiniPlayer(
   state: PlayerState,
@@ -41,7 +40,7 @@ fun MiniPlayer(
   modifier: Modifier = Modifier,
 ) {
   if (!state.hasMedia) return
-  // 毎フレーム変わるので、読むのは進み具合のバーの中だけにする (全体を描き直さない)
+  // 毎フレーム変わるので、読むのはバーの中だけにする (全体を組み直さない)
   val position = rememberPlaybackPosition(state)
   val duration = state.durationMs
   Column(

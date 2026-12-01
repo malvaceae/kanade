@@ -45,10 +45,7 @@ import me.mallows.kanade.ui.common.sheetBottomInset
 import me.mallows.kanade.R
 import me.mallows.kanade.ui.common.rememberFullSheetState
 
-/**
- * アプリのアイコン。アイコンごとにマニフェストの入り口 (activity-alias) があり、選んだものだけを有効にする。
- * Gの入り口は前からの名前 (.MainActivity) で、何も選んでいないときはこれが有効 (マニフェストの既定)
- */
+/** アイコンごとにマニフェストのactivity-aliasがあり、既定 (マニフェストのまま) で有効なのはHEADPHONESの `.MainActivity` だけ */
 enum class AppIcon(private val alias: String, @param:StringRes val label: Int, @param:DrawableRes val art: Int) {
   HEADPHONES("me.mallows.kanade.MainActivity", R.string.app_icon_headphones, R.mipmap.ic_launcher_g_art),
   PAIR("me.mallows.kanade.LauncherE", R.string.app_icon_pair, R.mipmap.ic_launcher_e_art),
@@ -64,16 +61,14 @@ enum class AppIcon(private val alias: String, @param:StringRes val label: Int, @
     }
 
   companion object {
-    /** 閉じてから開き直すまでの時間 */
     private const val REOPEN_DELAY_MS = 600L
 
-    /** 今のアイコン */
     fun current(context: Context): AppIcon = entries.firstOrNull { it.enabled(context) } ?: HEADPHONES
 
     /**
-     * アイコンを変える。入り口が1つもない瞬間を作らないよう、先に新しい入り口を有効にしてから、ほかを無効にする。
-     * 今の画面を開いた入り口を無効にすると、Androidがその画面を閉じるので、いったん閉じてから新しい入り口で開き直す (再生は続く)。
-     * すぐに開くと、Androidが閉じる処理に巻き込まれて新しい画面も閉じられるため、少し待ってから開く
+     * 入り口が1つもない瞬間を作らないよう、新しい入り口を先に有効にする。
+     * 開いている入り口を無効にするとAndroidが画面を閉じるので、新しい入り口で開き直す。
+     * すぐに開くと、閉じる処理に巻き込まれて新しい画面も閉じられるため、少し待つ
      */
     fun apply(context: Context, icon: AppIcon) {
       val pm = context.packageManager
@@ -91,7 +86,6 @@ enum class AppIcon(private val alias: String, @param:StringRes val label: Int, @
   }
 }
 
-/** アプリのアイコンを選ぶシート。選ぶと確かめてから変える */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppIconSheet(onChanged: () -> Unit, onDismiss: () -> Unit) {
@@ -128,7 +122,7 @@ fun AppIconSheet(onChanged: () -> Unit, onDismiss: () -> Unit) {
                 .padding(5.dp)
                 .clip(CircleShape),
             ) {
-              // 絵はホーム画面で切り取られる外側まであるので、見える範囲 (108dpのうち72dp) まで拡大して出す
+              // 絵は108dpのうち見える範囲が72dpなので、1.5倍に拡大する
               Image(
                 painter = painterResource(icon.art),
                 contentDescription = null,
@@ -157,7 +151,7 @@ fun AppIconSheet(onChanged: () -> Unit, onDismiss: () -> Unit) {
           confirming = null
           onChanged()
           AppIcon.apply(context, icon)
-          // アイコンを変えるとAndroidが画面を閉じるので、こちらから閉じる (少しあとで開き直す)
+          // アイコンを変えるとAndroidが画面を閉じるので、こちらから閉じる
           (context as? android.app.Activity)?.finishAndRemoveTask()
         }) { Text(stringResource(R.string.action_change)) }
       },

@@ -15,10 +15,8 @@ import me.mallows.kanade.core.domain.m3u.M3u
 import me.mallows.kanade.core.domain.m3u.M3uEntry
 import me.mallows.kanade.core.domain.m3u.PathMatcher
 
-/** 読み込みの結果 */
 data class M3uImportResult(val playlistId: Long, val name: String, val added: Int, val missing: Int)
 
-/** プレイリストをM3U8ファイルに書き出し、M3U・M3U8ファイルから読み込む */
 @Singleton
 class M3uFiles @Inject constructor(
   @param:ApplicationContext private val context: Context,
@@ -29,7 +27,6 @@ class M3uFiles @Inject constructor(
 ) {
   private val resolver get() = context.contentResolver
 
-  /** [uri] のファイルを読み、ファイル名を名前にした新しいプレイリストを作る */
   suspend fun import(uri: Uri): M3uImportResult = withContext(Dispatchers.IO) {
     val text = resolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
       ?: error("ファイルを開けない: $uri")
@@ -44,10 +41,8 @@ class M3uFiles @Inject constructor(
     M3uImportResult(id, name, trackIds.size, entries.size - trackIds.size)
   }
 
-  /** プレイリストを [uri] にM3U8 (UTF-8・絶対パス) で書き出す。戻り値は書いた曲数 */
   suspend fun export(playlistId: Long, uri: Uri): Int = withContext(Dispatchers.IO) {
     val items = playlistDao.observeItems(playlistId).first().sortedBy { it.position }
-    // 曲のあるストレージ (内部ストレージ・SDカード) の根から始まる絶対パスで書く
     val paths = files.absolutePaths(items.map { it.track.mediaStoreId })
     val entries = items.mapNotNull { item ->
       val t = item.track

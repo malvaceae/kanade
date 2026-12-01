@@ -19,9 +19,8 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
- * 今の項目が動画で絵 (アートワーク) がなければ、動画のフレームを絵として付ける。通知・ロック画面・Bluetoothの表示に使われる。
- * 動画は埋め込みの絵を持たないので、そのままだと、これらの表示が絵なしになる。
- * 付けるのは今の1件だけ (キュー全体の動画のフレームを先に取り出すと重い)。メタデータだけの入れ替えなので、再生は途切れない
+ * 動画は埋め込みの絵を持たず、通知・ロック画面・Bluetoothの表示が絵なしになるので、動画のフレームを絵として付ける。
+ * 付けるのは今の1件だけ (キュー全体の動画のフレームを先に取り出すと重い)
  */
 class VideoArtwork(
   private val context: Context,
@@ -46,7 +45,6 @@ class VideoArtwork(
     val id = item.mediaId
     scope.launch {
       val bytes = withContext(Dispatchers.IO) { thumbnailBytes(context, uri) } ?: return@launch
-      // 読んでいるあいだに別の項目へ移っていたら、何もしない
       val index = player.currentMediaItemIndex
       val current = player.currentMediaItem ?: return@launch
       if (current.mediaId != id || current.mediaMetadata.artworkData != null) return@launch
@@ -75,7 +73,6 @@ class VideoArtwork(
       }
     }
 
-    /** loadThumbnailがない (Android 9以前) か、MediaStoreにない動画のために、1秒付近のフレームを取り出す */
     fun frame(context: Context, uri: Uri): Bitmap? {
       val retriever = MediaMetadataRetriever()
       try {

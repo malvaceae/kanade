@@ -8,12 +8,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
-/** アプリで使うアイコン。24×24の線画 (塗りのものは[filled]) */
 object KanadeIcons {
 
   val MusicNote = stroke("music_note", "M9 18V5l11-2v13", "M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", "M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z")
   val Play = filled("play", "M8 5.5v13l10.5-6.5z")
-  /** 動画 (映像の枠と再生の三角) */
   val Video = stroke("video", "M3 5h18v14H3z", "M10 9.5v5l4.5-2.5z")
   val Pause = filled("pause", "M7 5h3.5v14H7z", "M13.5 5H17v14h-3.5z")
   val Next = filled("next", "M5 5.5v13L15 12z", "M16.6 5h2.4v14h-2.4z")
@@ -55,7 +53,6 @@ object KanadeIcons {
   val AddToQueue = stroke("add_queue", "M4 6h16", "M4 11h10", "M4 16h7", "M18 13v8", "M14 17h8")
   val AddToPlaylist = stroke("add_playlist", "M4 6h11", "M4 11h11", "M4 16h7", "M18 9v8", "M14 13h8")
   val Delete = stroke("delete", "M5 7h14", "M10 7V5h4v2", "M7 7l1 12h8l1-12")
-  /** イコライザー: 縦の3本の線とつまみ */
   val Equalizer = stroke("equalizer", "M6 4v16", "M12 4v16", "M18 4v16", "M4 14h4", "M10 8h4", "M16 16h4")
   val Queue = stroke("queue", "M4 6h16", "M4 12h16", "M4 18h10")
   val Timer = stroke("timer", "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z", "M12 9v4l2.5 2", "M9 2h6")

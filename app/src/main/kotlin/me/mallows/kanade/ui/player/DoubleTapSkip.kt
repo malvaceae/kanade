@@ -34,28 +34,19 @@ import kotlinx.coroutines.delay
 import me.mallows.kanade.R
 import me.mallows.kanade.playback.PlayerState
 
-/** ダブルタップで戻る・進む長さ */
 internal const val DOUBLE_TAP_SKIP_MS = 10_000L
 
-/** 続けて叩いたときに、前の目標から数える時間 (位置が目標に届くまでの間、古い位置から数えないため) */
+/** 続けて叩いたとき、前の目標から数える時間 (位置が目標に届く前に、古い位置から数えないため) */
 private const val SKIP_SETTLE_MS = 1_000L
 
-/** 「-10秒」「+10秒」の表示を消すまでの時間 */
 private const val SKIP_LABEL_MS = 600L
 
-/** ダブルタップで起こすこと */
 internal sealed interface Skip {
   data class SeekTo(val positionMs: Long) : Skip
 
-  /** 進んだ先が曲の終わりを越えるので、次の曲へ移る */
   data object Next : Skip
 }
 
-/**
- * [positionMs]から[direction] (-1 = 戻る、1 = 進む) へ10秒ずらす。
- * 戻るときは、曲の頭より前へ行かない。進むときは、曲の終わりを越えるなら次の曲へ移る (次の曲がなければ、曲の終わりへ)。
- * 長さが分からない間は、そのままずらす
- */
 internal fun skipAction(positionMs: Long, durationMs: Long, direction: Int, hasNext: Boolean): Skip {
   val target = (positionMs + direction * DOUBLE_TAP_SKIP_MS).coerceAtLeast(0L)
   return when {
@@ -65,18 +56,11 @@ internal fun skipAction(positionMs: Long, durationMs: Long, direction: Int, hasN
   }
 }
 
-/**
- * ダブルタップで移る起点の位置。直前のダブルタップから[SKIP_SETTLE_MS]以内なら、その目標 ([lastTarget]) から数える
- * (プレイヤーの位置が目標に届く前に、続けて叩いても、前の移動を取り消さないため)。
- * 直前のダブルタップがなければ ([lastTarget]がnull)、今の再生位置から数える
- */
 internal fun skipBase(positionMs: Long, lastTarget: Long?, lastAt: Long, now: Long): Long =
   if (lastTarget != null && now - lastAt < SKIP_SETTLE_MS) lastTarget else positionMs
 
-/** 直前のダブルタップの目標と、その時刻 */
 private class SkipMemo(var target: Long? = null, var at: Long = 0L)
 
-/** ダブルタップの結果 ([skipAction]) を、シークや次の曲への移動にする。受け取るのは方向 (-1 = 戻る、1 = 進む) */
 @Composable
 internal fun rememberDoubleTapSkip(state: PlayerState, onSeek: (Long) -> Unit, onNext: () -> Unit): (Int) -> Unit {
   val position = rememberPlaybackPosition(state)
@@ -104,10 +88,6 @@ internal fun rememberDoubleTapSkip(state: PlayerState, onSeek: (Long) -> Unit, o
   }
 }
 
-/**
- * 全体の左半分を2回タップすると戻り、右半分だと進む。そのとき、タップした側に「-10秒」「+10秒」を少しのあいだ出す。
- * [onTap]を渡せば、1回のタップも受ける (2回目のタップを待つので、そのぶん少し遅れる)
- */
 @Composable
 internal fun DoubleTapSkipArea(
   onSkip: (direction: Int) -> Unit,

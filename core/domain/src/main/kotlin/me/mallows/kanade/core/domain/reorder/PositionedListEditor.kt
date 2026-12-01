@@ -1,12 +1,8 @@
 package me.mallows.kanade.core.domain.reorder
 
-/**
- * 位置だけで扱うリスト (再生キューなど) の並べ替え。
- * どの関数も「新しい並びの各位置に、元のどの位置の項目が来るか」を返す。
- */
+/** どの関数も「新しい並びの各位置に、元のどの位置の項目が来るか」を返す */
 object IndexReorder {
 
-  /** [selected]の位置の項目をまとめて、それ以外の項目の中の[slot]番目に移す (選んだ項目どうしの順番は保つ) */
   fun moveBlock(size: Int, selected: Set<Int>, slot: Int): List<Int> {
     val moving = (0 until size).filter { it in selected }
     val others = (0 until size).filter { it !in selected }
@@ -18,19 +14,11 @@ object IndexReorder {
 
   fun moveToBottom(size: Int, selected: Set<Int>): List<Int> = moveBlock(size, selected, size)
 
-  /** 並びが変わらないか */
   fun isIdentity(order: List<Int>): Boolean = order.withIndex().all { (i, v) -> i == v }
 }
 
-/** 並び順の値を持つ項目 (プレイリストの曲など) */
 data class Positioned(val id: Long, val position: Double)
 
-/**
- * 並べ替えの結果。
- * @property order 並べ替えた後のIDの並び
- * @property changes 値が変わった項目の新しい値
- * @property previous 値が変わった項目の元の値 (元に戻す用)
- */
 data class ReorderResult(
   val order: List<Long>,
   val changes: Map<Long, Double>,
@@ -44,22 +32,14 @@ data class ReorderResult(
 }
 
 /**
- * 並び順の値 (小数) を使った並べ替えの計算。
- * 移動では、動かした項目の値だけを前後の項目の間の値に書き換えるので、大きなリストでも更新が少なくて済む。
- * 間隔が詰まりすぎたときだけ全体を 1, 2, 3… に振り直す。
- *
+ * 大きなリストでも更新が少なくて済むよう、移動では動かした項目の値だけを前後の項目の間の値に書き換える。
  * どの関数も、[items]は並び順の値の小さい順に並んでいる前提。
  */
 object PositionedListEditor {
 
-  /** これより間隔が狭くなる場合は全体を振り直す */
   const val MIN_GAP = 1e-9
 
-  /**
-   * [ids]の項目をまとめて、それ以外の項目の中の[slot]番目の位置に移す。
-   * 移す項目どうしの順番は元の並びのまま保つ。
-   * @param slot 0なら先頭、「それ以外の項目の数」なら末尾
-   */
+  /** @param slot [ids]以外の項目の中での位置。0なら先頭 */
   fun moveBlock(items: List<Positioned>, ids: Set<Long>, slot: Int): ReorderResult {
     val moving = items.filter { it.id in ids }
     if (moving.isEmpty()) return ReorderResult.unchanged(items)
@@ -83,21 +63,15 @@ object PositionedListEditor {
     )
   }
 
-  /** 先頭へ */
   fun moveToTop(items: List<Positioned>, ids: Set<Long>): ReorderResult = moveBlock(items, ids, 0)
 
-  /** 末尾へ */
   fun moveToBottom(items: List<Positioned>, ids: Set<Long>): ReorderResult =
     moveBlock(items, ids, items.count { it.id !in ids })
 
-  /**
-   * 1始まりの[number]番目から並ぶように移す。
-   * 範囲外の番号は先頭または末尾に丸める。
-   */
+  /** [number]は1始まり */
   fun moveToNumber(items: List<Positioned>, ids: Set<Long>, number: Int): ReorderResult =
     moveBlock(items, ids, number - 1)
 
-  /** 2つの項目を入れ替える */
   fun swap(items: List<Positioned>, a: Long, b: Long): ReorderResult {
     val pa = items.firstOrNull { it.id == a } ?: return ReorderResult.unchanged(items)
     val pb = items.firstOrNull { it.id == b } ?: return ReorderResult.unchanged(items)
@@ -116,7 +90,6 @@ object PositionedListEditor {
     )
   }
 
-  /** [ids]の項目だけを、今いる位置の中で逆順にする */
   fun reverse(items: List<Positioned>, ids: Set<Long>): ReorderResult {
     val selected = items.filter { it.id in ids }
     if (selected.size < 2) return ReorderResult.unchanged(items)
@@ -129,7 +102,6 @@ object PositionedListEditor {
     return ReorderResult(order, changes, selected.filter { it.id in changes }.associate { it.id to it.position })
   }
 
-  /** [order]の並びで確定し、全体を 1, 2, 3… に振り直す (ソート結果の保存など) */
   fun renumber(items: List<Positioned>, order: List<Long>): ReorderResult {
     val byId = items.associateBy { it.id }
     require(order.size == items.size && order.toSet() == byId.keys) { "並びに含まれる項目が一致しません" }
@@ -146,7 +118,6 @@ object PositionedListEditor {
     return ReorderResult(order, changes, previous)
   }
 
-  /** [changes]を適用した並びを返す (画面の先行反映やテスト用) */
   fun apply(items: List<Positioned>, changes: Map<Long, Double>): List<Positioned> =
     items.map { item -> changes[item.id]?.let { item.copy(position = it) } ?: item }
       .sortedBy { it.position }

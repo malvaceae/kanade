@@ -76,7 +76,6 @@ import me.mallows.kanade.ui.library.PlaylistListSort
 import me.mallows.kanade.ui.library.SortButton
 import me.mallows.kanade.ui.library.SortSheet
 
-/** ライブラリの「プレイリスト」タブ */
 @Composable
 fun PlaylistsTab(
   onOpen: (id: Long, name: String) -> Unit,
@@ -88,7 +87,6 @@ fun PlaylistsTab(
   val sort by viewModel.sort.collectAsStateWithLifecycle()
   var showSort by rememberSaveable { mutableStateOf(false) }
   var creating by rememberSaveable { mutableStateOf(false) }
-  // 長押しで選択を始める。選択中は押すたびに選択を切り替える
   var selectedIds by rememberSaveable { mutableStateOf(setOf<Long>()) }
   val showMessage = LocalShowMessage.current
   val showUndo = LocalShowUndo.current
@@ -100,18 +98,15 @@ fun PlaylistsTab(
   Box(Modifier.fillMaxSize()) {
     val haptic = LocalHapticFeedback.current
     val listState = rememberLazyListState()
-    // 見出し (件数と並べ替えのボタン)。一覧の先頭の項目と、読み進めたあとに重ねて出す側の、両方で使う
     val playlistsHeader: @Composable () -> Unit = {
       ListHeader(pluralStringResource(R.plurals.item_count, list.size, list.size)) {
         SortButton(sort != null) { showSort = true }
       }
     }
-    // 読み進めると見出しは画面の外へ出る。少し上へ戻すだけで呼び出せるようにする (曲の一覧と同じ)
     val quickReturn = rememberQuickReturnState(listState)
     LazyColumn(
       state = listState,
       contentPadding = PaddingValues(bottom = maxOf(bottomPadding, SelectionBottomBarClearance + navigationBarHeight())),
-      // 長押ししたまま指を動かすと、通ったプレイリストまでをまとめて選ぶ (曲の一覧と同じ)
       modifier = Modifier.nestedScroll(quickReturn.connection).dragToSelect(
         state = listState,
         keys = list.map { it.id },
@@ -133,7 +128,6 @@ fun PlaylistsTab(
         )
       }
     }
-    // 選択中は、上のバーが見出しの位置に出るので、重ねない
     QuickReturnHeader(quickReturn, enabled = !selecting, content = playlistsHeader)
     val chosen = list.filter { it.id in selectedIds }
     GroupSelectionBars(
@@ -149,7 +143,6 @@ fun PlaylistsTab(
       canAddToPlaylist = false,
       extra = listOf(
         BarAction(KanadeIcons.Delete, stringResource(R.string.action_delete)) {
-          // 確かめずに削除し、「元に戻す」を出す (曲を外すときと同じ)
           val targets = chosen
           selectedIds = emptySet()
           scope.launch {
@@ -184,10 +177,8 @@ fun PlaylistsTab(
   }
 }
 
-/** プレイリスト名の入力 */
 @Composable
 fun PlaylistNameDialog(title: String, initial: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
-  // 名前を変えるときは、カーソルを今の名前の末尾に置く (続けて書き足せるように)
   var name by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
   val focus = remember { FocusRequester() }
   AlertDialog(
@@ -199,7 +190,7 @@ fun PlaylistNameDialog(title: String, initial: String, onConfirm: (String) -> Un
           value = name,
           onValueChange = { name = it },
           singleLine = true,
-          // キーボードの確定キーでも決められるようにする (横向きは、キーボードが高さの半分を占めて、下のボタンが隠れる)
+          // 横向きではキーボードが下のボタンを隠すので、確定キーでも決められるようにする
           keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
           keyboardActions = KeyboardActions(onDone = { if (name.text.isNotBlank()) onConfirm(name.text) }),
           label = { Text(stringResource(R.string.playlist_name)) },
@@ -215,7 +206,6 @@ fun PlaylistNameDialog(title: String, initial: String, onConfirm: (String) -> Un
   )
 }
 
-/** アイコンつきの1行 (新しいプレイリスト・自動のリスト) */
 @Composable
 private fun IconRow(icon: ImageVector, title: String, onClick: () -> Unit) {
   Row(

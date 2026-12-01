@@ -27,10 +27,8 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wno-cast-align")
 
 set(libflac_jni_root "${CMAKE_CURRENT_SOURCE_DIR}")
 
-# fseeko/ftello は、Android 7.0 (API 24) 以降は32bitのABIでも使える (stdio.hが宣言し、実体はfseeko64に名前が変わる)。
-# libFLACは32bitのAndroidで、API 24より前だと見て fseeko を無効にする (compat.h が fseeko を fseek に置き換える) が、
-# NDKでは CMAKE_SYSTEM_VERSION が常に 1 なので、いつでも無効になる。すると、stdio.hの宣言とぶつかってビルドが通らない。
-# config.h では HAVE_FSEEKO がコメントになる (64bitでは値のない #define になる) ので、同じ形 (値なし) の定義をコンパイラへ渡して「ある」と伝える
+# fseekoはAPI 24以降なら32bitのABIでも使えるが、NDKではCMAKE_SYSTEM_VERSIONが常に1なので、libFLACは32bitで無効にし (compat.hがfseekに置き換える)、
+# stdio.hの宣言とぶつかってビルドが通らない。64bitのconfig.hと同じ値なしの形で「ある」と伝える
 add_compile_definitions("HAVE_FSEEKO=")
 
 # Build libflac.

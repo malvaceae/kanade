@@ -44,7 +44,6 @@ class StoragePathsTest {
   @Test
   fun どの根にも当たらないパスはnull() {
     assertNull(StoragePaths.relativePathOf(listOf(internal), "/storage/other/Music/曲.mp3"))
-    // 根の名前の続きでしかないパスは当たらない
     assertNull(StoragePaths.relativePathOf(listOf("/storage/emulated/0"), "/storage/emulated/01/Music/曲.mp3"))
   }
 

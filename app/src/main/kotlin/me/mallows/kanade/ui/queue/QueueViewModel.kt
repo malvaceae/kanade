@@ -13,14 +13,13 @@ import me.mallows.kanade.playback.PlayerConnection
 import me.mallows.kanade.playback.QueueState
 import me.mallows.kanade.ui.playlist.Undo
 
-/** 再生キューの表示と並べ替え。位置は「今の曲の後ろ」での0始まり */
+/** 位置は今の曲の後ろでの0始まり */
 @HiltViewModel
 class QueueViewModel @Inject constructor(
   private val connection: PlayerConnection,
   library: LibraryRepository,
 ) : ViewModel() {
 
-  /** スキャン対象外の曲 (薄く出す) */
   val excluded: StateFlow<Set<Long>> = library.excludedIds.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
   val queue: StateFlow<QueueState> = connection.queue

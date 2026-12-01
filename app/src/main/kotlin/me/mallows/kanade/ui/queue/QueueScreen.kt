@@ -73,22 +73,12 @@ import me.mallows.kanade.ui.selection.dragToSelect
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-/** キューの1行と、今の並びでの元の位置 */
-/**
- * キューの1曲。[origin] は今の並びでの位置 (操作に使う)、[key] は並べ替えても変わらない目印
- * (曲のIDと、同じ曲の何番目か)。位置を目印にすると、並べ替えた曲が一瞬消えて見える。
- */
+/** 位置を[key]にすると並べ替えた曲が一瞬消えて見えるので、曲のIDと同じ曲の何番目かで作る */
 private data class Entry(val origin: Int, val item: QueueItem, val key: Long)
 
-/**
- * 再生キュー。今の曲の後ろに並ぶ曲を、「次に再生」で入れた曲とその後の曲に分けて見せる。
- * プレイリストと同じく、ドラッグ (まとめて移動を含む)・なぞって選択・先頭へ／末尾へ・削除・元に戻すができる。
- * シャッフル中は並べ替えできない。
- */
 @Composable
 fun QueueScreen(
   onBack: () -> Unit,
-  /** 再生中の曲を押したときにプレイヤー画面を開く */
   onOpenPlayer: () -> Unit,
   bottomPadding: Dp,
   viewModel: QueueViewModel = hiltViewModel(),
@@ -112,7 +102,6 @@ fun QueueScreen(
       Entry(i, item, item.mediaStoreId * 1000 + n)
     }
   }
-  // 画面に出す並び。ドラッグ中は手元で入れ替え、キューの更新が届いたら置き換える
   var local by remember { mutableStateOf(entries) }
   var selected by remember { mutableStateOf(setOf<Long>()) }
   val selecting = selected.isNotEmpty()
@@ -122,7 +111,6 @@ fun QueueScreen(
     if (grabbed == null) local = entries
     selected = selected intersect entries.map { it.key }.toSet()
   }
-  /** 目印から、今の並びでの位置にする */
   fun originsOf(keys: Set<Long>): Set<Int> = entries.filter { it.key in keys }.map { it.origin }.toSet()
 
   DisposableEffect(selecting) {
@@ -172,7 +160,6 @@ fun QueueScreen(
     }
   }
 
-  // 先頭から続く「次に再生」で入れた曲の数
   val queuedLead = local.takeWhile { it.item.queued }.size
 
   Box(Modifier.fillMaxSize()) {
@@ -183,7 +170,7 @@ fun QueueScreen(
           allSelected = selected.size == local.size,
           onSelectAll = { selected = if (selected.size == local.size) emptySet() else local.map { it.key }.toSet() },
           onClose = { selected = emptySet() },
-          // 題名の行と同じ高さにして、選択しても一覧が上下にずれないようにする
+          // 題名の行と同じ高さにして、選択しても一覧がずれないようにする
           height = 56.dp,
         )
       } else {
@@ -219,7 +206,6 @@ fun QueueScreen(
           }
         }
         local.forEachIndexed { index, entry ->
-          // 見出しは並べ替えの対象にしない別の項目にする
           if (index == 0 && queuedLead > 0) {
             item(key = "label_next") { SectionLabel(pluralStringResource(R.plurals.queue_next_section, queuedLead, queuedLead)) }
           }
@@ -246,7 +232,6 @@ fun QueueScreen(
                     selected = if (isSelected) selected - k else selected + k
                   } else {
                     if (entry.item.mediaStoreId in excluded) {
-                      // スキャン対象外の曲は再生しない (キューには残す)
                       showMessage(res.getString(R.string.message_track_excluded))
                     } else {
                       viewModel.playAt(entry.origin)
@@ -280,7 +265,6 @@ fun QueueScreen(
       }
     }
 
-    // 選択を解くと下へ滑って消え、固定のメニューと入れ替わる (急に切り替わらないように)
     AnimatedSelectionBar(visible = selecting, modifier = Modifier.align(Alignment.BottomCenter)) {
       val sel = originsOf(selected)
       val n = sel.size
@@ -315,14 +299,12 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun QueueRow(
   item: QueueItem,
-  /** 次に再生する順の番号。再生中の曲はnullで、再生中の印を出す */
   number: Int?,
   selectionMode: Boolean,
   selected: Boolean,
   onClick: () -> Unit,
   handle: (@Composable () -> Unit)?,
   highlight: Boolean = false,
-  /** スキャン対象外の曲。薄く出す (再生の順番が来たら飛ばす) */
   excluded: Boolean = false,
   badge: Int? = null,
 ) {
@@ -337,7 +319,6 @@ private fun QueueRow(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
-    // ほかの曲の一覧と同じく、番号の場所に選択の印を出す (選択しても曲名がずれない)
     Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
       when {
         selectionMode -> SelectionCheck(selected)

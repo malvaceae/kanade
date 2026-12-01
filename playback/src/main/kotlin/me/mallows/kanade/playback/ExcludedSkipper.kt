@@ -7,20 +7,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
-/**
- * 再生の順番が来たスキャン対象外の曲を飛ばす。
- * 対象外の曲は再生キューから外さずに残す (フォルダを選び直せば、そのまま元どおり再生できるように)。
- * 進んだ向き (次へ・前へ) に、再生できる曲まで飛ばす。その向きに再生できる曲がなければ元の曲に戻し、
- * 曲の終わりで進んだときだけ止める。
- * 再生中の曲が対象外になったときは、止めずに最後まで流す。
- */
+/** 対象外の曲はキューから外さずに残す (フォルダを選び直せば、元どおり再生できるように) */
 class ExcludedSkipper(
   private val player: Player,
   excludedIds: Flow<Set<Long>>,
   scope: CoroutineScope,
 ) : Player.Listener {
   private var excluded: Set<Long> = emptySet()
-  /** 前の曲の位置。進んだ向きを知るのに使う */
   private var lastIndex = C.INDEX_UNSET
 
   init {
@@ -39,12 +32,11 @@ class ExcludedSkipper(
 
     val timeline = player.currentTimeline
     val shuffle = player.shuffleModeEnabled
-    // 1曲リピートは、曲を移るときはリピートなしと同じに扱う (Media3の「次へ」「前へ」と同じ)
+    // Media3の「次へ」「前へ」と同じく、1曲リピートは曲を移るときはリピートなしとして扱う
     val repeat = if (player.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else player.repeatMode
     val backward = from != C.INDEX_UNSET && from < player.mediaItemCount &&
       timeline.getPreviousWindowIndex(from, repeat, shuffle) == now
     var i = now
-    // 全曲リピートでは一周すると今の曲に戻るので、そこで探すのをやめる
     for (step in 0 until player.mediaItemCount) {
       i = if (backward) timeline.getPreviousWindowIndex(i, repeat, shuffle) else timeline.getNextWindowIndex(i, repeat, shuffle)
       if (i == C.INDEX_UNSET || i == now) break
@@ -54,7 +46,6 @@ class ExcludedSkipper(
         return
       }
     }
-    // その向きに再生できる曲がない。元の曲に戻し、曲の終わりで進んだのなら止める (次へ・前へを押したのなら再生を続ける)
     if (from != C.INDEX_UNSET && from < player.mediaItemCount && from != now && !isExcluded(from)) {
       lastIndex = from
       player.seekTo(from, 0L)

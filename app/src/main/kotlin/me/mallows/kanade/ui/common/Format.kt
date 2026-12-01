@@ -1,6 +1,5 @@
 package me.mallows.kanade.ui.common
 
-/** 再生時間を「4:05」「1:02:03」の形にする */
 fun formatDuration(ms: Long): String {
   val totalSeconds = (ms.coerceAtLeast(0) / 1000)
   val hours = totalSeconds / 3600

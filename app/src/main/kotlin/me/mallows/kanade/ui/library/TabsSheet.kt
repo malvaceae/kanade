@@ -37,10 +37,8 @@ import me.mallows.kanade.ui.icons.KanadeIcons
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-/** タブ1つの設定 */
 data class TabSetting(val tab: LibraryTab, val visible: Boolean) {
   companion object {
-    /** 保存した文字列から戻す。足りないタブは末尾に表示で足し、どれも表示されなければ曲のタブを出す */
     fun decode(text: String?): List<TabSetting> {
       val saved = text.orEmpty().split(',').mapNotNull { part ->
         val hidden = part.startsWith("!")
@@ -55,7 +53,6 @@ data class TabSetting(val tab: LibraryTab, val visible: Boolean) {
   }
 }
 
-/** タブの並び替えと表示・非表示。並びはドラッグで入れ替える */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TabsSheet(tabs: List<TabSetting>, onChange: (List<TabSetting>) -> Unit, onDismiss: () -> Unit) {
@@ -89,7 +86,6 @@ fun TabsSheet(tabs: List<TabSetting>, onChange: (List<TabSetting>) -> Unit, onDi
         items(list, key = { it.tab.name }) { item ->
           ReorderableItem(reorderState, key = item.tab.name) { dragging ->
             val visibleCount = list.count { it.visible }
-            // 最後の1つは隠せない
             val canToggle = !item.visible || visibleCount > 1
             Row(
               Modifier

@@ -22,11 +22,8 @@ import kotlin.math.log10
 import timber.log.Timber
 
 /**
- * Media3の出力部品 (float出力を有効にしたDefaultAudioSink) の手前で、PCMをfloatにしてEQを通す。
- *
- * DefaultAudioSinkは、float出力を有効にするとハイレゾ音源で独自の処理を通さず、
- * 無効にすると独自の処理の前に16bitへ変換する。そのため、EQはここで自分で通す。
- * ビットパーフェクト出力のときはEQを通さず、そのまま渡す。
+ * DefaultAudioSinkは、float出力を有効にするとハイレゾ音源で独自の処理を通さず、無効にすると独自の処理の前に16bitへ変換する。
+ * そのため、float出力を有効にしたうえで、EQはここで自分で通す。
  */
 @OptIn(UnstableApi::class)
 class HiResAudioSink(
@@ -37,21 +34,18 @@ class HiResAudioSink(
   private val monitor: OutputMonitor,
 ) : ForwardingAudioSink(sink) {
 
-  /** デコーダーに入る前の形式 (FLACやWAVならビット深度が分かる) */
   @Volatile private var sourceFormat: Format? = null
 
-  /** ReplayGainの使い方 (設定) */
   @Volatile var replayGainMode: ReplayGainMode = ReplayGainMode.OFF
   @Volatile private var replayGain = ReplayGain()
 
-  /** 次の曲の形式を受け取る。レンダラーが再生スレッドで、その曲のデータより先に呼ぶ */
+  /** レンダラーが再生スレッドで、その曲のデータより先に呼ぶ */
   fun onSourceFormat(format: Format?) {
     sourceFormat = format
     replayGain = replayGainOf(format)
     applyReplayGain()
   }
 
-  /** 今の曲と設定に合わせて、ReplayGainの倍率を音声処理に渡す */
   fun applyReplayGain() {
     val linear = replayGain.linearGain(replayGainMode)
     dsp.setInputGain(linear)
@@ -65,18 +59,13 @@ class HiResAudioSink(
   private var pending: ByteBuffer? = null
   private var pendingTimeUs = 0L
 
-  /** プレイヤーが求めている再生速度 */
   @Volatile private var requestedSpeed = 1f
-  /**
-   * 16bitにしてMedia3の速度変更 (Sonic) を通しているか。
-   * Media3の速度変更は16bitにしか効かず、floatで出すと速度が変わらないため、等速以外のときだけ16bitにする。
-   */
+  /** Media3の速度変更 (Sonic) は16bitにしか効かず、floatで出すと速度が変わらないため、等速以外のときだけ16bitにする */
   private var toInt16 = false
   private var work = FloatArray(0)
   private var int16: ByteBuffer = ByteBuffer.allocateDirect(0)
   private val dither = Dither()
 
-  /** 今の速度に合わない形式で開いているか (等速と等速以外を切り替えたら、開き直す必要がある) */
   fun needsReopen(): Boolean = processing && toInt16 != (requestedSpeed != 1f)
 
   override fun setPlaybackParameters(playbackParameters: PlaybackParameters) {
@@ -97,7 +86,7 @@ class HiResAudioSink(
     }
     val sourceEncoding = source?.pcmEncoding?.takeIf { it != Format.NO_VALUE }
     val variableSpeed = requestedSpeed != 1f
-    // 速度を変えているときはビットパーフェクトにしない (時間伸縮で値が変わるため)
+    // 時間伸縮で値が変わるので、速度を変えているときはビットパーフェクトにしない
     val negotiation = if (variableSpeed) {
       router.clearMixer()
       Negotiation(BitPerfectState.OFF)
@@ -138,7 +127,7 @@ class HiResAudioSink(
 
   override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
     if (!processing) return super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
-    // 前回渡し切れなかった処理済みのバッファがあれば、それを先に渡す
+    // falseを返すと同じバッファでまた呼ばれるので、渡し切れなかった処理済みの分を先に渡す
     val output = pending ?: run {
       eq.queueInput(buffer)
       pendingTimeUs = presentationTimeUs
@@ -150,12 +139,10 @@ class HiResAudioSink(
     return true
   }
 
-  /** EQ後のfloatを、ディザをかけて16bitにする (速度変更のときだけ) */
   private fun toInt16(floats: ByteBuffer): ByteBuffer {
     val samples = floats.remaining() / 4
     if (work.size < samples) work = FloatArray(samples)
     PcmCodec.decode(floats, PcmCodec.PCM_FLOAT, work)
-    // 丸めの誤差がひずみにならないようディザをかける
     dither.apply(work, samples, 16)
     if (int16.capacity() < samples * 2) int16 = ByteBuffer.allocateDirect(samples * 2).order(ByteOrder.nativeOrder())
     int16.clear()
@@ -183,7 +170,6 @@ class HiResAudioSink(
   }
 
   private fun report(source: Format?, input: Format, floatProcessing: Boolean, negotiation: Negotiation) {
-    // 音源のビット深度: FLAC・WAVはファイルの値、それ以外 (圧縮音源) は不明
     val sourceBits = source?.pcmEncoding?.takeIf { it != Format.NO_VALUE }?.let(PcmCodec::bitDepth) ?: 0
     monitor.update {
       it.copy(
