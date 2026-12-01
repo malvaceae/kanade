@@ -92,6 +92,7 @@ import me.mallows.kanade.core.data.library.GroupKind
 import me.mallows.kanade.ui.library.LibraryTab
 import me.mallows.kanade.ui.library.CategoryScreen
 import me.mallows.kanade.ui.about.AboutScreen
+import me.mallows.kanade.ui.about.LicensesScreen
 import me.mallows.kanade.ui.about.PrivacyPolicyScreen
 import me.mallows.kanade.ui.library.LibraryViewModel
 import me.mallows.kanade.ui.library.ScanFoldersScreen
@@ -192,7 +193,7 @@ fun MainNavigation(
     animationSpec = tween(TRANSITION_MS),
     label = "snackbarBottom",
   )
-  val showMini = player.hasMedia && top != Player && top != Equalizer && top != About && top != PrivacyPolicy && top != ScanFolders && !bottomBarActive.value
+  val showMini = player.hasMedia && top != Player && top != Equalizer && top != About && top != PrivacyPolicy && top != Licenses && top != ScanFolders && !bottomBarActive.value
   // 84dp = 簡易プレイヤー (高さ64・下8) + 曲どうしの間隔ほどの隙間 (12)
   val bottomPadding = (if (landscape) 0.dp else AppNavBarHeight) + (if (player.hasMedia) 84.dp else 24.dp) + navigationBarHeight()
   fun openPlayerScreen() {
@@ -320,11 +321,18 @@ fun MainNavigation(
               }
               entry<About> {
                 Page(bottomInset = navBar) {
-                  AboutScreen(onBack = { backStack.removeLastOrNull() }, onPrivacyPolicy = { backStack.add(PrivacyPolicy) })
+                  AboutScreen(
+                    onBack = { backStack.removeLastOrNull() },
+                    onPrivacyPolicy = { backStack.add(PrivacyPolicy) },
+                    onLicenses = { backStack.add(Licenses) },
+                  )
                 }
               }
               entry<PrivacyPolicy> {
                 Page(bottomInset = navBar) { PrivacyPolicyScreen(onBack = { backStack.removeLastOrNull() }) }
+              }
+              entry<Licenses> {
+                Page(bottomInset = navBar) { LicensesScreen(onBack = { backStack.removeLastOrNull() }) }
               }
               entry<Category> { key ->
                 Page(mini = miniPlayer) {
