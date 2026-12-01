@@ -53,7 +53,7 @@ private val LIBRARIES = listOf(
 )
 
 @Composable
-fun LicensesScreen(onBack: () -> Unit) {
+fun AboutScreen(onBack: () -> Unit) {
   val res = LocalResources.current
   val context = LocalContext.current
   val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }

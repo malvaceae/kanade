@@ -107,7 +107,7 @@ enum class LibraryTab(@param:StringRes val label: Int, val icon: ImageVector) {
 @Composable
 fun LibraryHomeScreen(
   onOpen: (tab: LibraryTab, title: String) -> Unit,
-  onLicenses: () -> Unit,
+  onAbout: () -> Unit,
   onScanFolders: () -> Unit,
   bottomPadding: Dp,
   viewModel: LibraryViewModel = hiltViewModel(),
@@ -166,7 +166,7 @@ fun LibraryHomeScreen(
             text = { Text(stringResource(R.string.backup_restore)) },
             onClick = { menuOpen = false; restoreLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
           )
-          DropdownMenuItem(text = { Text(stringResource(R.string.about_title)) }, onClick = { menuOpen = false; onLicenses() })
+          DropdownMenuItem(text = { Text(stringResource(R.string.about_title)) }, onClick = { menuOpen = false; onAbout() })
         }
       }
     }

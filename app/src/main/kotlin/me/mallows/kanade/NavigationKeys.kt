@@ -16,7 +16,7 @@ import kotlinx.serialization.Serializable
 /** [name] は `LibraryTab` の名前 */
 @Serializable data class Category(val name: String) : NavKey
 
-@Serializable data object Licenses : NavKey
+@Serializable data object About : NavKey
 
 @Serializable data object ScanFolders : NavKey
 
