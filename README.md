@@ -50,3 +50,12 @@ kanade.release.storePassword=...
 ## 技術スタック
 
 Kotlin / Jetpack Compose / AndroidX Media3 (ExoPlayer) / libFLAC / Room / Hilt
+
+## ライセンス
+
+[Apache License 2.0](LICENSE)
+
+次のものは、それぞれのライセンスに従います。
+
+- `decoder-flac/src/main/jni`のJNIのコード (AndroidX Media3から): Apache License 2.0
+- libFLAC (サブモジュール): [Xiph.Org のBSD系ライセンス](https://github.com/xiph/flac/blob/master/COPYING.Xiph)
