@@ -35,7 +35,10 @@ import kotlinx.coroutines.withContext
 import me.mallows.kanade.ui.icons.KanadeIcons
 
 private object ThumbnailCache {
-  private val bitmaps = LruCache<String, Bitmap>(16 * 1024 * 1024)
+  // 大きさは画像のバイト数で数える。上限は、Androidの案内にならって、アプリが使えるメモリーの1/8
+  private val bitmaps = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 8).toInt()) {
+    override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+  }
   private val missing = mutableSetOf<String>()
 
   fun get(key: String): Bitmap? = bitmaps.get(key)
