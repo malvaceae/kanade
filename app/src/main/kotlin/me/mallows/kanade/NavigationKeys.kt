@@ -18,6 +18,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object About : NavKey
 
+@Serializable data object PrivacyPolicy : NavKey
+
 @Serializable data object ScanFolders : NavKey
 
 @Serializable data object Search : NavKey

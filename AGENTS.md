@@ -20,6 +20,7 @@ Kanadeは、Android向けのローカル音楽プレイヤーです。端末内�
 
 - libFLACは、`decoder-flac/src/main/jni/libflac` にあるgitのサブモジュールです。中のファイルは書き換えません。
 - 画面の文言は `app/src/main/res/values/strings.xml` に書きます。日本語だけです。
+- プライバシーポリシーの原文は `app/src/main/res/raw/privacy_policy.html` です。アプリの画面とWebページの両方に使います。権限、保存するデータ、端末の外へ出るデータを変えたときは、ポリシーも直します。
 
 ## ビルドとテスト
 
@@ -65,3 +66,4 @@ Kanadeは、Android向けのローカル音楽プレイヤーです。端末内�
 2. `main` のそのコミットにタグをつけて、pushする。タグ名は、`versionName` の前に `v` をつけたもの、例えば `v3.6.0` にする。
 3. GitHub Actionsが、テストとlint、リリースノートの作成、署名したAPKのビルドを行い、リリースの下書きを作る。
 4. 下書きを確かめて、`gh release edit <タグ> --draft=false` で公開する。
+5. 公開すると、`publish.yml` が、そのタグのプライバシーポリシーをGitHub Pagesに公開する。

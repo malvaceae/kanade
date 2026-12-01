@@ -1,5 +1,6 @@
 package me.mallows.kanade.ui.about
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -53,7 +54,7 @@ private val LIBRARIES = listOf(
 )
 
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutScreen(onBack: () -> Unit, onPrivacyPolicy: () -> Unit) {
   val res = LocalResources.current
   val context = LocalContext.current
   val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
@@ -65,14 +66,7 @@ fun AboutScreen(onBack: () -> Unit) {
     )
   }
   Column(Modifier.fillMaxSize().statusBarsPadding()) {
-    Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-      IconButton(onClick = onBack) { Icon(KanadeIcons.Back, contentDescription = stringResource(R.string.action_back)) }
-      Text(
-        stringResource(R.string.about_title),
-        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-        modifier = Modifier.padding(start = 4.dp),
-      )
-    }
+    AboutHeader(stringResource(R.string.about_title), onBack)
     LazyColumn(contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp + navigationBarHeight())) {
       item {
         Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -97,6 +91,14 @@ fun AboutScreen(onBack: () -> Unit) {
             modifier = Modifier.padding(top = 4.dp),
           )
         }
+      }
+      item { HorizontalDivider() }
+      item {
+        Text(
+          stringResource(R.string.privacy_policy_title),
+          style = MaterialTheme.typography.bodyLarge,
+          modifier = Modifier.fillMaxWidth().clickable(onClick = onPrivacyPolicy).padding(vertical = 16.dp),
+        )
       }
       item { HorizontalDivider() }
       item {
@@ -130,5 +132,17 @@ fun AboutScreen(onBack: () -> Unit) {
         )
       }
     }
+  }
+}
+
+@Composable
+internal fun AboutHeader(title: String, onBack: () -> Unit) {
+  Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    IconButton(onClick = onBack) { Icon(KanadeIcons.Back, contentDescription = stringResource(R.string.action_back)) }
+    Text(
+      title,
+      style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+      modifier = Modifier.padding(start = 4.dp),
+    )
   }
 }
