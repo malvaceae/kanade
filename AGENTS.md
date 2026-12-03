@@ -64,6 +64,6 @@ Kanadeは、Android向けのローカル音楽プレイヤーです。端末内�
 
 1. `app/build.gradle.kts` の `versionCode` と `versionName` を上げて、コミットしてpushする。`ci.yml` が成功したことを確かめる。
 2. `main` のそのコミットにタグをつけて、pushする。タグ名は、`versionName` の前に `v` をつけたもの、例えば `v3.6.0` にする。
-3. GitHub Actions (`release.yml`) が、リリースノートの作成と署名したAPKのビルドを行い、リリースの下書きを作る。
+3. GitHub Actions (`release.yml`) が、リリースノートの作成と、署名したAPKとAABのビルドを行い、リリースの下書きを作る。
 4. 下書きを確かめて、`gh release edit <タグ> --draft=false` で公開する。
 5. 公開すると、`publish.yml` が、そのタグのプライバシーポリシーをGitHub Pagesに公開する。
