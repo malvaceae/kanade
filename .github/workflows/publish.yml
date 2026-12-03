@@ -5,9 +5,6 @@ on:
     types:
       - published
 
-permissions:
-  contents: read
-
 jobs:
   # アプリに入れたものと同じ、そのリリースのタグのプライバシーポリシーを公開する
   pages:
