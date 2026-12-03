@@ -68,7 +68,7 @@ fun LicensesScreen(onBack: () -> Unit, onOpen: (License) -> Unit) {
 @Composable
 fun LicenseTextScreen(license: License, onBack: () -> Unit) {
   val res = LocalResources.current
-  val paragraphs = remember(license) { reflow(res.openRawResource(license.text).bufferedReader().use { it.readText() }) }
+  val paragraphs = remember(license) { res.openRawResource(license.text).bufferedReader().use { it.readText() }.trim().split("\n\n") }
   Column(Modifier.fillMaxSize().statusBarsPadding()) {
     AboutHeader(license.title, onBack)
     LazyColumn(contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp + navigationBarHeight())) {
@@ -76,15 +76,3 @@ fun LicenseTextScreen(license: License, onBack: () -> Unit) {
     }
   }
 }
-
-/** 原文は80桁ほどで折り返してある。50文字に満たない行は見出しや著作権の表示なので、改行を残す */
-private fun reflow(text: String): List<String> =
-  text.trim().split(Regex("\\n\\s*\\n")).map { paragraph ->
-    val lines = paragraph.lines().map { it.trim() }.filter { it.isNotEmpty() }
-    buildString {
-      lines.forEachIndexed { i, line ->
-        append(line)
-        if (i < lines.lastIndex) append(if (line.length < 50) '\n' else ' ')
-      }
-    }.replace(Regex(" {2,}"), " ")
-  }
