@@ -18,8 +18,8 @@ android {
     applicationId = "me.mallows.kanade"
     minSdk = 24
     targetSdk = 37
-    versionCode = 24
-    versionName = "3.7.0"
+    versionCode = 25
+    versionName = "3.7.1"
     // 32bitのx86は入れない (実機はARM、エミュレーターはx86_64で足りる)
     ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
   }
