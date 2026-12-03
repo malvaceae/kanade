@@ -22,6 +22,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object Licenses : NavKey
 
+/** [license] は `License` の名前 */
+@Serializable data class LicenseText(val license: String) : NavKey
+
 @Serializable data object ScanFolders : NavKey
 
 @Serializable data object Search : NavKey
