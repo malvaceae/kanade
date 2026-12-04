@@ -6,7 +6,6 @@ on:
       - published
 
 jobs:
-  # アプリに入れたものと同じ、そのリリースのタグのプライバシーポリシーを公開する
   pages:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -34,3 +33,89 @@ jobs:
 
       - id: deploy
         uses: actions/deploy-pages@v5
+
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Fetch GitHub OIDC token
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs');
+            const token = await core.getIDToken('https://api.anthropic.com');
+            fs.writeFileSync(`${process.env.RUNNER_TEMP}/oidc-token`, token);
+
+      - name: Install Claude Code
+        run: npm install --prefix "$RUNNER_TEMP/claude-code" @anthropic-ai/claude-code
+
+      - name: Write Google Play release notes with Claude
+        env:
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/oidc-token
+          BODY: ${{ github.event.release.body }}
+        run: |
+          prompt=$(cat <<EOF
+          Androidの音楽プレーヤー「Kanade」の、Google Playの「このリリースの新機能」の文章を、日本語で書いてください。
+          元にするのは、下のGitHubのリリースノートの本文です。
+
+          ## 書き方
+          - 本文の「変更点」の内容を、500文字以内にまとめる。
+          - 文言は、なるべく本文のものをそのまま使う。
+          - 見出しは付けず、変更ごとに「・」で始まる1行にする。Markdownの記号は使わない。
+          - インストールの方法、APKのファイル名は書かない。
+          - 本文にないことは、書かない (でっち上げない)。
+          - 最後に、文章を、JSONの \`notes\` に入れて返す。
+
+          ## リリースノートの本文
+          ${BODY}
+          EOF
+          )
+          "$RUNNER_TEMP/claude-code/node_modules/.bin/claude" -p "$prompt" \
+            --model claude-sonnet-5-5 \
+            --output-format json \
+            --json-schema '{
+              "type": "object",
+              "properties": {
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "notes"
+              ]
+            }' > result.json
+
+          notes=$(jq -r '.structured_output.notes // empty' result.json)
+          printf '%s\n' "$notes"
+          test -n "$notes"
+          mkdir -p metadata/ja-JP/changelogs
+          printf '%s\n' "$notes" > metadata/ja-JP/changelogs/default.txt
+
+      - name: Download AAB
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern "kanade-${GITHUB_REF_NAME}.aab"
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_SERVICE_ACCOUNT }}
+
+      - name: Install fastlane
+        run: sudo gem install fastlane --version 2.242.0 --no-document
+
+      - name: Upload to Google Play
+        env:
+          FASTLANE_OPT_OUT_USAGE: 1
+          FASTLANE_SKIP_UPDATE_CHECK: 1
+        run: |
+          fastlane supply \
+            --package_name me.mallows.kanade \
+            --json_key "$GOOGLE_APPLICATION_CREDENTIALS" \
+            --skip_upload_metadata true \
+            --changes_not_sent_for_review true

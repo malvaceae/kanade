@@ -21,7 +21,7 @@ Kanadeは、Android向けのローカル音楽プレイヤーです。端末内�
 - libFLACは、`decoder-flac/src/main/jni/libflac` にあるgitのサブモジュールです。中のファイルは書き換えません。
 - 画面の文言は `app/src/main/res/values/strings.xml` に書きます。日本語だけです。
 - プライバシーポリシーの原文は `app/src/main/res/raw/privacy_policy.html` です。アプリの画面とWebページの両方に使います。権限、保存するデータ、端末の外へ出るデータを変えたときは、ポリシーも直します。
-- Google Playの掲載情報 (説明文、アイコン、スクリーンショットなど) は `fastlane/metadata/android/ja-JP/` に、アプリのアイコンの元の絵 (SVG) は `app/art/` にあります。
+- アプリのアイコンの元の絵 (SVG) は `app/art/` にあります。
 
 ## ビルドとテスト
 
@@ -66,5 +66,4 @@ Kanadeは、Android向けのローカル音楽プレイヤーです。端末内�
 1. `app/build.gradle.kts` の `versionCode` と `versionName` を上げて、コミットしてpushする。`ci.yml` が成功したことを確かめる。
 2. `main` のそのコミットにタグをつけて、pushする。タグ名は、`versionName` の前に `v` をつけたもの、例えば `v3.6.0` にする。
 3. GitHub Actions (`release.yml`) が、リリースノートの作成と、署名したAPKとAABのビルドを行い、リリースの下書きを作る。
-4. 下書きを確かめて、`gh release edit <タグ> --draft=false` で公開する。
-5. 公開すると、`publish.yml` が、そのタグのプライバシーポリシーをGitHub Pagesに公開する。
+4. リリースが公開されると、`publish.yml` が、そのタグのプライバシーポリシーをGitHub Pagesに公開し、AABと新機能の文章をGoogle Playの製品版に置く。

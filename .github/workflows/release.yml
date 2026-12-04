@@ -17,7 +17,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # 前のタグをたどるため、全履歴を取る
           fetch-depth: 0
 
       - name: Fetch GitHub OIDC token
@@ -36,7 +35,6 @@ jobs:
           ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
           ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
           ANTHROPIC_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/oidc-token
-          # ghでリリースを読む用
           GH_TOKEN: ${{ github.token }}
           PROMPT: |
             Androidの音楽プレーヤー「Kanade」の、GitHubのリリースノートの本文を、日本語で書いてください。
