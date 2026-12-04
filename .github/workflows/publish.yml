@@ -49,9 +49,6 @@ jobs:
             const token = await core.getIDToken('https://api.anthropic.com');
             fs.writeFileSync(`${process.env.RUNNER_TEMP}/oidc-token`, token);
 
-      - name: Install Claude Code
-        run: npm install --prefix "$RUNNER_TEMP/claude-code" @anthropic-ai/claude-code
-
       - name: Write Google Play release notes with Claude
         env:
           ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
@@ -75,7 +72,7 @@ jobs:
           ${BODY}
           EOF
           )
-          "$RUNNER_TEMP/claude-code/node_modules/.bin/claude" -p "$prompt" \
+          npx --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code -p "$prompt" \
             --model claude-sonnet-5-5 \
             --output-format json \
             --json-schema '{

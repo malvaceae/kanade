@@ -27,9 +27,6 @@ jobs:
             const token = await core.getIDToken('https://api.anthropic.com');
             fs.writeFileSync(`${process.env.RUNNER_TEMP}/oidc-token`, token);
 
-      - name: Install Claude Code
-        run: npm install --prefix "$RUNNER_TEMP/claude-code" @anthropic-ai/claude-code
-
       - name: Write release notes with Claude
         env:
           ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
@@ -58,7 +55,7 @@ jobs:
             - 前のタグや、過去のリリースの本文など、必要な情報を読めなかったときは、本文を作らず、`notes` を空にして返す。
             - 最後に、本文の全体を、JSONの `notes` に入れて返す。
         run: |
-          "$RUNNER_TEMP/claude-code/node_modules/.bin/claude" -p "$PROMPT" \
+          npx --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code -p "$PROMPT" \
             --model claude-sonnet-5-5 \
             --allowedTools "Bash(git describe:*),Bash(git log:*),Bash(git diff --name-only:*),Bash(gh release list:*),Bash(gh release view:*)" \
             --output-format json \
