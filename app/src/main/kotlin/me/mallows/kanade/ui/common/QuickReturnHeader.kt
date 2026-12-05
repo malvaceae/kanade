@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -80,7 +81,8 @@ fun BoxScope.QuickReturnHeader(state: QuickReturnState, enabled: Boolean = true,
   if (state.atTop) return
   AnimatedVisibility(
     visible = state.shown && enabled,
-    modifier = Modifier.align(Alignment.TopCenter),
+    // 切らないと、上から入る間、一覧の上にある見出しに重なって描かれる
+    modifier = Modifier.align(Alignment.TopCenter).clipToBounds(),
     enter = slideInVertically(tween(QUICK_RETURN_MS)) { -it } + fadeIn(tween(QUICK_RETURN_MS)),
     exit = slideOutVertically(tween(QUICK_RETURN_MS)) { -it } + fadeOut(tween(QUICK_RETURN_MS)),
   ) {
