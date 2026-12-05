@@ -115,4 +115,4 @@ jobs:
             --package_name me.mallows.kanade \
             --json_key "$GOOGLE_APPLICATION_CREDENTIALS" \
             --skip_upload_metadata true \
-            --changes_not_sent_for_review true
+            --release_status draft
