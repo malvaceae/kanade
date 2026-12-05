@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import me.mallows.kanade.playback.forMedia
 import me.mallows.kanade.ui.selection.SELECTION_BAR_MS
@@ -157,21 +155,7 @@ fun MainNavigation(
   LaunchedEffect(updates) {
     updates?.events?.collect { event ->
       val text = when (event) {
-        UpdateEvent.DOWNLOADED -> {
-          // 押すか、他の知らせに替わるまで出し続けるので、待たずに次の知らせを受け取る
-          appScope.launch {
-            snackbar.currentSnackbarData?.dismiss()
-            val result = snackbar.showSnackbar(
-              resources.getString(R.string.message_update_downloaded),
-              actionLabel = resources.getString(R.string.action_restart),
-              duration = SnackbarDuration.Indefinite,
-            )
-            if (result == SnackbarResult.ActionPerformed) updates.complete()
-          }
-          return@collect
-        }
         UpdateEvent.UP_TO_DATE -> R.string.message_update_latest
-        UpdateEvent.DOWNLOADING -> R.string.message_update_downloading
         UpdateEvent.FAILED -> R.string.message_update_failed
       }
       snackbar.showMessage(resources.getString(text))

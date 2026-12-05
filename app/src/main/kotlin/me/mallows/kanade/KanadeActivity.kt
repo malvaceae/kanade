@@ -56,7 +56,7 @@ class KanadeActivity : ComponentActivity() {
     }
     // 作り直し (回転など) で、同じファイルを開き直さない
     if (savedInstanceState == null) intent?.let(::openExternal)
-    val updates = if (installedFromPlay(this)) PlayUpdates(this, checkAtLaunch = savedInstanceState == null) else null
+    val updates = if (installedFromPlay(this)) PlayUpdates(this) else null
     // テーマがダークだけなので、バーのアイコンは明るい色にする
     val style = SystemBarStyle.dark(Color.TRANSPARENT)
     enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)

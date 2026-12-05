@@ -10,27 +10,20 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.appupdate.AppUpdateOptions
-import com.google.android.play.core.install.InstallStateUpdatedListener
+import com.google.android.play.core.install.model.ActivityResult
 import com.google.android.play.core.install.model.AppUpdateType
-import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.google.android.play.core.ktx.requestAppUpdateInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
-enum class UpdateEvent { DOWNLOADED, UP_TO_DATE, DOWNLOADING, FAILED }
+enum class UpdateEvent { UP_TO_DATE, FAILED }
 
 private const val PLAY_STORE = "com.android.vending"
-
-// Playの自動更新で数日のうちに入る人には出さず、しばらく入らないままの人にだけ起動時に知らせる
-private const val OFFER_AFTER_DAYS = 7
 
 /** Google Play以外 (GitHubのAPKなど) から入れたときは、Playに問い合わせても更新は届かない */
 fun installedFromPlay(context: Context): Boolean = runCatching {
@@ -46,44 +39,37 @@ fun installedFromPlay(context: Context): Boolean = runCatching {
 }.getOrDefault(false)
 
 /**
- * Google Playの柔軟な更新。新しい版がしばらく入らないままなら起動したときにPlayの画面を出し、ダウンロードが済んだら前面に戻るたびに知らせる。
+ * Google Playの即時の更新。メニューから確かめたときだけPlayに問い合わせ、Playの画面でダウンロードして入れ、開き直す。
  * Activityの `onCreate` で作る (結果を受け取る仕組みは、Activityが始まる前に登録する必要がある)。
  */
-class PlayUpdates(private val activity: ComponentActivity, checkAtLaunch: Boolean) {
+class PlayUpdates(private val activity: ComponentActivity) {
 
   private val manager = AppUpdateManagerFactory.create(activity)
-  private val launcher = activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {}
-  private val options = AppUpdateOptions.defaultOptions(AppUpdateType.FLEXIBLE)
-  private var offerPending = checkAtLaunch
-
-  private val _downloaded = MutableStateFlow(false)
-  val downloaded: StateFlow<Boolean> = _downloaded.asStateFlow()
+  private val options = AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE)
 
   private val _events = Channel<UpdateEvent>(Channel.BUFFERED)
   val events: Flow<UpdateEvent> = _events.receiveAsFlow()
 
-  private val listener = InstallStateUpdatedListener { state ->
-    if (state.installStatus() == InstallStatus.DOWNLOADED) onDownloaded()
+  private var started = false
+
+  private val launcher = activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+    if (result.resultCode == ActivityResult.RESULT_IN_APP_UPDATE_FAILED) _events.trySend(UpdateEvent.FAILED)
   }
 
   init {
     activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
-      override fun onCreate(owner: LifecycleOwner) = manager.registerListener(listener)
-
+      // 更新の途中でホームに出るとPlayの画面は閉じるが、更新は裏で続くので、戻ったら出し直す
       override fun onResume(owner: LifecycleOwner) {
-        val offer = offerPending
-        offerPending = false
+        if (!started) return
         activity.lifecycleScope.launch {
           val info = info() ?: return@launch
-          if (info.installStatus() == InstallStatus.DOWNLOADED) {
-            onDownloaded()
-          } else if (offer && (info.clientVersionStalenessDays() ?: -1) >= OFFER_AFTER_DAYS && info.canStartFlexible()) {
+          if (info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
             startFlow(info)
+          } else {
+            started = false
           }
         }
       }
-
-      override fun onDestroy(owner: LifecycleOwner) = manager.unregisterListener(listener)
     })
   }
 
@@ -92,34 +78,17 @@ class PlayUpdates(private val activity: ComponentActivity, checkAtLaunch: Boolea
       val info = info()
       when {
         info == null -> _events.send(UpdateEvent.FAILED)
-        info.installStatus() == InstallStatus.DOWNLOADED -> onDownloaded()
-        info.installStatus() == InstallStatus.PENDING || info.installStatus() == InstallStatus.DOWNLOADING ->
-          _events.send(UpdateEvent.DOWNLOADING)
-        info.canStartFlexible() -> startFlow(info)
+        info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS -> startFlow(info)
+        info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE && info.isUpdateTypeAllowed(options) -> startFlow(info)
         info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE -> _events.send(UpdateEvent.FAILED)
         else -> _events.send(UpdateEvent.UP_TO_DATE)
       }
     }
   }
 
-  /** 入れ終わると、Playがアプリを再起動する */
-  fun complete() {
-    manager.completeUpdate()
-  }
-
-  private fun onDownloaded() {
-    _downloaded.value = true
-    _events.trySend(UpdateEvent.DOWNLOADED)
-  }
-
-  private fun AppUpdateInfo.canStartFlexible(): Boolean =
-    updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
-      installStatus() != InstallStatus.PENDING &&
-      installStatus() != InstallStatus.DOWNLOADING &&
-      isUpdateTypeAllowed(options)
-
   private fun startFlow(info: AppUpdateInfo) {
-    if (!manager.startUpdateFlowForResult(info, launcher, options)) Timber.w("更新の画面を出せませんでした")
+    started = manager.startUpdateFlowForResult(info, launcher, options)
+    if (!started) Timber.w("更新の画面を出せませんでした")
   }
 
   private suspend fun info(): AppUpdateInfo? = try {

@@ -36,7 +36,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.mallows.kanade.R
 import me.mallows.kanade.ui.icons.KanadeIcons
 import me.mallows.kanade.ui.selection.navigationBarHeight
@@ -94,16 +93,11 @@ private fun AboutLink(text: String, onClick: () -> Unit) {
 
 @Composable
 private fun UpdateMenu(updates: PlayUpdates) {
-  val downloaded by updates.downloaded.collectAsStateWithLifecycle()
   var open by remember { mutableStateOf(false) }
   Box {
     IconButton(onClick = { open = true }) { Icon(KanadeIcons.More, contentDescription = stringResource(R.string.action_more)) }
     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-      if (downloaded) {
-        DropdownMenuItem(text = { Text(stringResource(R.string.update_restart)) }, onClick = { open = false; updates.complete() })
-      } else {
-        DropdownMenuItem(text = { Text(stringResource(R.string.update_check)) }, onClick = { open = false; updates.check() })
-      }
+      DropdownMenuItem(text = { Text(stringResource(R.string.update_check)) }, onClick = { open = false; updates.check() })
     }
   }
 }
