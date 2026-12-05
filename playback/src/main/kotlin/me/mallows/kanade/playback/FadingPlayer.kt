@@ -3,6 +3,7 @@ package me.mallows.kanade.playback
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.FlagSet
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -35,14 +36,33 @@ class FadingPlayer(
 ) : ForwardingPlayer(player) {
 
   private var job: Job? = null
+  private val listeners = mutableListOf<Player.Listener>()
+
+  // 下げている間も、画面や通知のボタンはすぐ「止まった」にする (MediaControllerは押した時点で切り替えるが、セッションから届く状態で戻ってしまう)
+  private var fadingOut = false
 
   // 音量の数値を直線で変えると、終わり際に急に消えたように聞こえるので、2乗で変える
   private var level: Float
     get() = sqrt(player.volume)
     set(value) { player.volume = value * value }
 
+  override fun addListener(listener: Player.Listener) {
+    super.addListener(listener)
+    listeners += listener
+  }
+
+  override fun removeListener(listener: Player.Listener) {
+    super.removeListener(listener)
+    listeners -= listener
+  }
+
+  override fun getPlayWhenReady(): Boolean = !fadingOut && super.getPlayWhenReady()
+
+  override fun isPlaying(): Boolean = !fadingOut && super.isPlaying()
+
   override fun play() {
     job?.cancel()
+    setFadingOut(false)
     when {
       !canFade() -> {
         level = 1f
@@ -68,11 +88,14 @@ class FadingPlayer(
     job?.cancel()
     if (!canFade() || !player.isPlaying) {
       super.pause()
+      fadingOut = false
       return
     }
+    setFadingOut(true)
     job = scope.launch {
       ramp(0f)
       super.pause()
+      fadingOut = false
     }
   }
 
@@ -80,7 +103,23 @@ class FadingPlayer(
 
   override fun release() {
     job?.cancel()
+    fadingOut = false
     super.release()
+  }
+
+  private fun setFadingOut(value: Boolean) {
+    if (fadingOut == value) return
+    fadingOut = value
+    val playWhenReady = getPlayWhenReady()
+    val playing = isPlaying()
+    val events = Player.Events(
+      FlagSet.Builder().addAll(Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_IS_PLAYING_CHANGED).build(),
+    )
+    listeners.toList().forEach {
+      it.onPlayWhenReadyChanged(playWhenReady, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+      it.onIsPlayingChanged(playing)
+      it.onEvents(this, events)
+    }
   }
 
   private suspend fun ramp(to: Float) {
