@@ -116,7 +116,7 @@ import me.mallows.kanade.ui.selection.navigationBarHeight
 @Composable
 fun MainNavigation(
   openPlayerRequest: MutableState<Boolean> = remember { mutableStateOf(false) },
-  updates: PlayUpdates? = null,
+  updates: PlayUpdates?,
   playerViewModel: PlayerViewModel = hiltViewModel(),
   libraryViewModel: LibraryViewModel = hiltViewModel(),
 ) {

@@ -103,7 +103,6 @@ class FadingPlayer(
 
   override fun release() {
     job?.cancel()
-    fadingOut = false
     super.release()
   }
 

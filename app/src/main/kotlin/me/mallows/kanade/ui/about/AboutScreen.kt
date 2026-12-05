@@ -42,7 +42,7 @@ import me.mallows.kanade.ui.selection.navigationBarHeight
 import me.mallows.kanade.update.PlayUpdates
 
 @Composable
-fun AboutScreen(onBack: () -> Unit, onPrivacyPolicy: () -> Unit, onLicenses: () -> Unit, updates: PlayUpdates? = null) {
+fun AboutScreen(onBack: () -> Unit, onPrivacyPolicy: () -> Unit, onLicenses: () -> Unit, updates: PlayUpdates?) {
   val context = LocalContext.current
   val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
   val icon = remember { AppIcon.current(context) }

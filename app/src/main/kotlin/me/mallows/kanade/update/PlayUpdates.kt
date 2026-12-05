@@ -38,10 +38,7 @@ fun installedFromPlay(context: Context): Boolean = runCatching {
   installer == PLAY_STORE
 }.getOrDefault(false)
 
-/**
- * Google Playの即時の更新。メニューから確かめたときだけPlayに問い合わせ、Playの画面でダウンロードして入れ、開き直す。
- * Activityの `onCreate` で作る (結果を受け取る仕組みは、Activityが始まる前に登録する必要がある)。
- */
+/** Activityの `onCreate` で作る (結果を受け取る仕組みは、Activityが始まる前に登録する必要がある) */
 class PlayUpdates(private val activity: ComponentActivity) {
 
   private val manager = AppUpdateManagerFactory.create(activity)
