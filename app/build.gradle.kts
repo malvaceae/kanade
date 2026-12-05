@@ -87,6 +87,8 @@ dependencies {
 
   implementation(libs.reorderable)
 
+  implementation(libs.play.app.update.ktx)
+
   implementation(project(":core:domain"))
 
   implementation(libs.androidx.core.ktx)
