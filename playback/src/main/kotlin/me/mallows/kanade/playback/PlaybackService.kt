@@ -19,6 +19,7 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import me.mallows.kanade.audio.DspChain
+import me.mallows.kanade.playback.output.BitPerfectState
 import me.mallows.kanade.playback.output.HiResAudioSink
 import me.mallows.kanade.playback.output.KanadeOutputProvider
 import me.mallows.kanade.playback.output.OutputMonitor
@@ -102,7 +103,8 @@ class PlaybackService : MediaSessionService() {
       .setPackage(packageName)
       .putExtra(EXTRA_OPEN_PLAYER, true)
       .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-    session = MediaSession.Builder(this, player)
+    val fading = FadingPlayer(player, scope) { outputMonitor.info.value.bitPerfect != BitPerfectState.ACTIVE }
+    session = MediaSession.Builder(this, fading)
       .setSessionActivity(
         PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
       )
@@ -113,7 +115,7 @@ class PlaybackService : MediaSessionService() {
     persistence = PlaybackPersistence(playbackStateDao, trackDao, scope)
     persistence.attach(player)
     scope.launch { persistence.restore(player) }
-    sleepTimer = SleepTimer(player, scope)
+    sleepTimer = SleepTimer(player, scope, fading::pause)
     PlayCounter(playStatsDao, scope).attach(player)
     VideoArtwork(this, player, scope).attach()
     player.keepShuffleFromCurrent()

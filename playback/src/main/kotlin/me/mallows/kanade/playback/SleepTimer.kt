@@ -27,7 +27,7 @@ object SleepCommand {
 }
 
 @OptIn(UnstableApi::class)
-class SleepTimer(private val player: ExoPlayer, private val scope: CoroutineScope) {
+class SleepTimer(private val player: ExoPlayer, private val scope: CoroutineScope, private val pause: () -> Unit) {
 
   private var job: Job? = null
 
@@ -50,7 +50,7 @@ class SleepTimer(private val player: ExoPlayer, private val scope: CoroutineScop
       }
       minutes > 0 -> job = scope.launch {
         delay(minutes * 60_000L)
-        player.pause()
+        pause()
         Timber.d("スリープタイマー: %d分で停止", minutes)
       }
     }
