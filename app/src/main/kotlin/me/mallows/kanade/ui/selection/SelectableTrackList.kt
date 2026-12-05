@@ -62,6 +62,7 @@ import me.mallows.kanade.ui.icons.KanadeIcons
 
 interface TrackActions {
   fun play(tracks: List<TrackEntity>, index: Int, source: PlaySource? = null)
+  fun resume()
   fun shufflePlay(tracks: List<TrackEntity>, source: PlaySource? = null)
   fun openPlayer()
   fun playNext(tracks: List<TrackEntity>)
@@ -135,7 +136,7 @@ fun SelectableTrackList(
               if (selecting) {
                 selected = if (isSelected) selected - track.id else selected + track.id
               } else {
-                if (track.mediaStoreId != playingId) actions.play(tracks, index, source)
+                if (track.mediaStoreId != playingId) actions.play(tracks, index, source) else actions.resume()
                 actions.openPlayer()
               }
             },

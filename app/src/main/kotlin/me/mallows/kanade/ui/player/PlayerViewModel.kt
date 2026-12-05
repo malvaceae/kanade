@@ -63,6 +63,7 @@ class PlayerViewModel @Inject constructor(
   fun attachVideo(view: SurfaceView) = connection.attachVideo(view)
   fun detachVideo(view: SurfaceView) = connection.detachVideo(view)
   fun togglePlayPause() = connection.togglePlayPause()
+  fun resume() = connection.resume()
   fun next() = connection.next()
   fun previous() = connection.previous()
   fun previousTrack() = connection.previousTrack()

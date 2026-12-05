@@ -156,6 +156,7 @@ fun MainNavigation(
   val actions = remember(playerViewModel) {
     object : TrackActions {
       override fun play(tracks: List<TrackEntity>, index: Int, source: PlaySource?) = playerViewModel.play(tracks, index, source)
+      override fun resume() = playerViewModel.resume()
       override fun shufflePlay(tracks: List<TrackEntity>, source: PlaySource?) = playerViewModel.shufflePlay(tracks, source)
       override fun openPlayer() {
         if (backStack.lastOrNull() != Player) backStack.add(Player)

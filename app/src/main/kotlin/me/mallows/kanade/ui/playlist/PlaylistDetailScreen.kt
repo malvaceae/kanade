@@ -337,7 +337,7 @@ fun PlaylistDetailScreen(
                     if (item.track.excluded) {
                       showMessage(res.getString(R.string.message_track_excluded))
                     } else {
-                      if (item.track.mediaStoreId != playingId) actions.play(local.map { it.track }, index, source)
+                      if (item.track.mediaStoreId != playingId) actions.play(local.map { it.track }, index, source) else actions.resume()
                       actions.openPlayer()
                     }
                   }

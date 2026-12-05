@@ -223,13 +223,15 @@ class PlayerConnection @Inject constructor(
   fun detachVideo(view: SurfaceView) = withController { it.clearVideoSurfaceView(view) }
 
   fun togglePlayPause() = withController {
-    if (it.isPlaying) {
-      it.pause()
-    } else {
-      if (it.playbackState == Player.STATE_IDLE) it.prepare()
-      if (it.playbackState == Player.STATE_ENDED) it.seekToDefaultPosition()
-      it.play()
-    }
+    if (it.isPlaying) it.pause() else resume(it)
+  }
+
+  fun resume() = withController { resume(it) }
+
+  private fun resume(controller: MediaController) {
+    if (controller.playbackState == Player.STATE_IDLE) controller.prepare()
+    if (controller.playbackState == Player.STATE_ENDED) controller.seekToDefaultPosition()
+    controller.play()
   }
 
   /** 通知・ロック画面・イヤホンのボタンと同じく、Media3の既定の動きにそろえる */
