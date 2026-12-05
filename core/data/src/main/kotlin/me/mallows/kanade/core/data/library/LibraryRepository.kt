@@ -14,8 +14,11 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -29,6 +32,7 @@ import me.mallows.kanade.core.data.db.SyncResult
 import me.mallows.kanade.core.data.db.TrackEntity
 import me.mallows.kanade.core.data.settings.SettingsRepository
 import me.mallows.kanade.core.domain.folder.ScanFolder
+import me.mallows.kanade.core.domain.text.TextSearch
 import timber.log.Timber
 
 enum class GroupKind {
@@ -86,7 +90,13 @@ class LibraryRepository @Inject constructor(
     GroupKind.MOST_PLAYED -> playStatsDao.observeMostPlayed(SMART_LIMIT)
   }
 
-  fun search(query: String): Flow<List<TrackEntity>> = trackDao.search(query)
+  private val searchIndex: Flow<TextSearch<TrackEntity>> = tracks
+    .map { list -> TextSearch(list, { it.title }, { listOf(it.artist, it.albumArtist, it.album) }) }
+    .flowOn(Dispatchers.Default)
+    .shareIn(appScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+  fun search(query: String): Flow<List<TrackEntity>> =
+    searchIndex.map { it.find(query, SEARCH_LIMIT) }.flowOn(Dispatchers.Default)
 
   suspend fun tracksByIds(ids: List<Long>): List<TrackEntity> {
     val byId = trackDao.getByIds(ids).associateBy { it.id }
@@ -142,3 +152,4 @@ class LibraryRepository @Inject constructor(
 }
 
 private const val SMART_LIMIT = 100
+private const val SEARCH_LIMIT = 500

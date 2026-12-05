@@ -129,14 +129,4 @@ interface TrackDao {
 
   @Query("SELECT * FROM track WHERE excluded = 0 AND genre IS :genre ORDER BY title COLLATE NOCASE")
   fun observeGenreTracks(genre: String?): Flow<List<TrackEntity>>
-
-  @Query(
-    """
-    SELECT * FROM track
-    WHERE excluded = 0 AND (title LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%'
-      OR album_artist LIKE '%' || :query || '%' OR album LIKE '%' || :query || '%')
-    ORDER BY title COLLATE NOCASE LIMIT 500
-    """
-  )
-  fun search(query: String): Flow<List<TrackEntity>>
 }

@@ -1,5 +1,6 @@
 package me.mallows.kanade.core.domain.text
 
+import java.text.CollationKey
 import java.text.Collator
 import java.text.Normalizer
 import java.util.Locale
@@ -38,5 +39,21 @@ object TextOrder : Comparator<String> {
     if (g != 0) return g
     val c = collator.compare(normalize(a), normalize(b))
     return if (c != 0) c else a.compareTo(b)
+  }
+
+  /** [compare] と同じ順になる。多くの文字列を並べるときは、毎回そろえ直さずに済むこちらを使う */
+  fun keyOf(text: String): Key = Key(groupOf(text), collator.getCollationKey(normalize(text)), text)
+
+  class Key internal constructor(
+    private val group: Int,
+    private val collation: CollationKey,
+    private val text: String,
+  ) : Comparable<Key> {
+    override fun compareTo(other: Key): Int {
+      val g = group.compareTo(other.group)
+      if (g != 0) return g
+      val c = collation.compareTo(other.collation)
+      return if (c != 0) c else text.compareTo(other.text)
+    }
   }
 }
