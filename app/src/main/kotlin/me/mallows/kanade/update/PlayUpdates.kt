@@ -29,6 +29,9 @@ enum class UpdateEvent { DOWNLOADED, UP_TO_DATE, DOWNLOADING, FAILED }
 
 private const val PLAY_STORE = "com.android.vending"
 
+// Playの自動更新で数日のうちに入る人には出さず、しばらく入らないままの人にだけ起動時に知らせる
+private const val OFFER_AFTER_DAYS = 7
+
 /** Google Play以外 (GitHubのAPKなど) から入れたときは、Playに問い合わせても更新は届かない */
 fun installedFromPlay(context: Context): Boolean = runCatching {
   val pm = context.packageManager
@@ -43,7 +46,7 @@ fun installedFromPlay(context: Context): Boolean = runCatching {
 }.getOrDefault(false)
 
 /**
- * Google Playの柔軟な更新。起動したときに更新があればPlayの画面を出し、ダウンロードが済んだら前面に戻るたびに知らせる。
+ * Google Playの柔軟な更新。新しい版がしばらく入らないままなら起動したときにPlayの画面を出し、ダウンロードが済んだら前面に戻るたびに知らせる。
  * Activityの `onCreate` で作る (結果を受け取る仕組みは、Activityが始まる前に登録する必要がある)。
  */
 class PlayUpdates(private val activity: ComponentActivity, checkAtLaunch: Boolean) {
@@ -74,7 +77,7 @@ class PlayUpdates(private val activity: ComponentActivity, checkAtLaunch: Boolea
           val info = info() ?: return@launch
           if (info.installStatus() == InstallStatus.DOWNLOADED) {
             onDownloaded()
-          } else if (offer && info.canStartFlexible()) {
+          } else if (offer && (info.clientVersionStalenessDays() ?: -1) >= OFFER_AFTER_DAYS && info.canStartFlexible()) {
             startFlow(info)
           }
         }

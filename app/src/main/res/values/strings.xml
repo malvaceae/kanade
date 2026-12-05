@@ -37,11 +37,11 @@
     <string name="privacy_policy_title">プライバシーポリシー</string>
     <string name="about_version">バージョン%1$s</string>
     <string name="update_check">アップデートを確認</string>
-    <string name="update_restart">再起動して更新</string>
-    <string name="action_restart">再起動</string>
-    <string name="message_update_downloaded">アップデートをダウンロードしました</string>
+    <string name="update_restart">アップデートを適用</string>
+    <string name="action_restart">開き直す</string>
+    <string name="message_update_downloaded">アップデートの準備ができました</string>
     <string name="message_update_downloading">アップデートをダウンロードしています</string>
-    <string name="message_update_latest">最新の版です</string>
+    <string name="message_update_latest">最新のバージョンです</string>
     <string name="message_update_failed">アップデートを確認できませんでした</string>
     <string name="app_icon_title">アプリのアイコン</string>
     <string name="app_icon_menu">アプリのアイコンを変更</string>
