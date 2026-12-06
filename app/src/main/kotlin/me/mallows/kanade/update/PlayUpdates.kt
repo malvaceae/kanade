@@ -25,7 +25,6 @@ enum class UpdateEvent { UP_TO_DATE, FAILED }
 
 private const val PLAY_STORE = "com.android.vending"
 
-/** Google Play以外 (GitHubのAPKなど) から入れたときは、Playに問い合わせても更新は届かない */
 fun installedFromPlay(context: Context): Boolean = runCatching {
   val pm = context.packageManager
   val installer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
