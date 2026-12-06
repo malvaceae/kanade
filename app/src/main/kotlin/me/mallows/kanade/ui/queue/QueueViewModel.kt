@@ -29,6 +29,8 @@ class QueueViewModel @Inject constructor(
     connection.playAt(item.index)
   }
 
+  fun resume() = connection.resume()
+
   private suspend fun apply(order: List<Int>): Undo? {
     if (IndexReorder.isIdentity(order)) return null
     val inverse = connection.reorderUpcoming(order) ?: return null

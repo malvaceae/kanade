@@ -193,7 +193,7 @@ fun QueueScreen(
       ) {
         queue.current?.let { current ->
           item(key = "now_label") { SectionLabel(stringResource(R.string.queue_now_playing)) }
-          item(key = "now") { QueueRow(current, number = null, selectionMode = false, selected = false, onClick = onOpenPlayer, handle = null, highlight = true, excluded = current.mediaStoreId in excluded) }
+          item(key = "now") { QueueRow(current, number = null, selectionMode = false, selected = false, onClick = { viewModel.resume(); onOpenPlayer() }, handle = null, highlight = true, excluded = current.mediaStoreId in excluded) }
         }
         if (locked && local.isNotEmpty()) {
           item(key = "locked") {
