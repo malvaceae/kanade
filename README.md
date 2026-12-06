@@ -26,7 +26,9 @@ Android 7.0 (API 24) ~ Android 17 (API 37)
 
 ## インストール
 
-[Releases](../../releases)からAPKをダウンロードして、端末で開きます。提供元不明のアプリのインストールを許可する必要があります。
+[Google Play](https://play.google.com/store/apps/details?id=me.mallows.kanade)から入れられます。
+
+APKを直接入れる場合は、[Releases](../../releases)からダウンロードして、端末で開きます。提供元不明のアプリのインストールを許可する必要があります。
 
 ## ビルド
 
