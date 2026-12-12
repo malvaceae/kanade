@@ -24,7 +24,7 @@ import me.mallows.kanade.core.data.db.PlaylistDao
 import me.mallows.kanade.core.data.db.TrackDao
 import me.mallows.kanade.core.data.playlist.LibraryFiles
 import me.mallows.kanade.core.data.playlist.PlaylistRepository
-import me.mallows.kanade.core.domain.m3u.PathMatcher
+import me.mallows.kanade.core.domain.path.PathMatcher
 import org.json.JSONArray
 import org.json.JSONObject
 

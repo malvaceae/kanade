@@ -15,7 +15,7 @@ Kanadeは、Android向けのローカル音楽プレイヤーです。端末内�
 | `:audio-engine` | イコライザー、ReplayGain、ディザーなどの音声処理 |
 | `:decoder-flac` | libFLACを使うFLACのデコーダー (JNIのコードはMedia3から取り込んだもの) |
 | `:core:data` | Room、DataStore、MediaStoreの読み込み、プレイリスト、バックアップ |
-| `:core:domain` | Androidに依存しない処理 (歌詞、M3U、並べ替え、フォルダの判定など) |
+| `:core:domain` | Androidに依存しない処理 (歌詞、並べ替え、フォルダの判定など) |
 | `:core:common` | モジュール間で共通の小さな部品 |
 
 - libFLACは、`decoder-flac/src/main/jni/libflac` にあるgitのサブモジュールです。中のファイルは書き換えません。
