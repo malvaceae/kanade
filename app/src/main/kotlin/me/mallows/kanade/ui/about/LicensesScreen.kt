@@ -28,13 +28,29 @@ enum class License(val title: String, @param:RawRes val text: Int) {
 
 private class Library(val name: String, val author: String, val license: License)
 
+private const val AOSP = "The Android Open Source Project"
+
 private val LIBRARIES = listOf(
-  Library("Kotlin, kotlinx.coroutines, kotlinx.serialization", "JetBrains s.r.o.", License.APACHE),
-  Library("AndroidX (Activity, Compose, Core, DataStore, Lifecycle, Navigation 3, Palette, Room)", "The Android Open Source Project", License.APACHE),
-  Library("AndroidX Media3 (ExoPlayer, Session, FLAC decoder)", "The Android Open Source Project", License.APACHE),
-  Library("Dagger / Hilt", "The Dagger Authors", License.APACHE),
+  Library("AndroidX Activity", AOSP, License.APACHE),
+  Library("AndroidX Compose Material 3", AOSP, License.APACHE),
+  Library("AndroidX Compose UI", AOSP, License.APACHE),
+  Library("AndroidX Core", AOSP, License.APACHE),
+  Library("AndroidX DataStore", AOSP, License.APACHE),
+  Library("AndroidX Hilt", AOSP, License.APACHE),
+  Library("AndroidX Lifecycle", AOSP, License.APACHE),
+  Library("AndroidX Navigation 3", AOSP, License.APACHE),
+  Library("AndroidX Palette", AOSP, License.APACHE),
+  Library("AndroidX Room", AOSP, License.APACHE),
+  Library("Dagger", "The Dagger Authors", License.APACHE),
   Library("Guava", "The Guava Authors", License.APACHE),
+  Library("Hilt", "The Dagger Authors", License.APACHE),
+  Library("Kotlin", "JetBrains s.r.o.", License.APACHE),
+  Library("kotlinx.coroutines", "JetBrains s.r.o.", License.APACHE),
+  Library("kotlinx.serialization", "JetBrains s.r.o.", License.APACHE),
   Library("libFLAC", "Josh Coalson, Xiph.Org Foundation", License.BSD),
+  Library("Media3 ExoPlayer", AOSP, License.APACHE),
+  Library("Media3 FLAC decoder", AOSP, License.APACHE),
+  Library("Media3 Session", AOSP, License.APACHE),
   Library("Reorderable", "Calvin Liang", License.APACHE),
   Library("Timber", "Jake Wharton", License.APACHE),
 )
