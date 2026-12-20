@@ -201,14 +201,15 @@ fun MainNavigation(
   val showNavBar = top != ScanFolders && !inVideoFullscreen && (landscape || !bottomBarActive.value)
   val navBar = if (showNavBar && !landscape) AppNavBarHeight else 0.dp
   val railWidth by animateDpAsState(if (showNavBar && landscape) AppNavRailWidth else 0.dp, tween(SELECTION_BAR_MS), label = "railWidth")
-  // 再生中の曲があれば、簡易プレイヤーのない画面でも同じ高さにする (一覧どうしで位置が動かないよう)。
-  // プレイヤー画面では再生ボタンに重なるので下げる
+  // 下の `entryProvider` で `mini` を渡す画面と合わせる
+  val miniScreen = top != Player && top != Equalizer && top != About && top != PrivacyPolicy && top != Licenses && top !is LicenseText && top != ScanFolders
+  // 選択中は簡易プレイヤーの代わりに出る操作バーの上に出す
   val snackbarBottom by animateDpAsState(
-    targetValue = navBar + if ((player.hasMedia && top != Player) || bottomBarActive.value) 84.dp else 8.dp,
+    targetValue = navBar + if ((player.hasMedia && miniScreen) || bottomBarActive.value) 84.dp else 8.dp,
     animationSpec = tween(TRANSITION_MS),
     label = "snackbarBottom",
   )
-  val showMini = player.hasMedia && top != Player && top != Equalizer && top != About && top != PrivacyPolicy && top != Licenses && top !is LicenseText && top != ScanFolders && !bottomBarActive.value
+  val showMini = player.hasMedia && miniScreen && !bottomBarActive.value
   // 84dp = 簡易プレイヤー (高さ64・下8) + 曲どうしの間隔ほどの隙間 (12)
   val bottomPadding = (if (landscape) 0.dp else AppNavBarHeight) + (if (player.hasMedia) 84.dp else 24.dp) + navigationBarHeight()
   fun openPlayerScreen() {
