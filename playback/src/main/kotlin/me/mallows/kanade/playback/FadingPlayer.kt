@@ -99,6 +99,11 @@ class FadingPlayer(
     }
   }
 
+  suspend fun pauseAndWait() {
+    pause()
+    job?.join()
+  }
+
   override fun setPlayWhenReady(playWhenReady: Boolean) = if (playWhenReady) play() else pause()
 
   override fun release() {

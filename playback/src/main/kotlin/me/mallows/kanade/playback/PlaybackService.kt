@@ -27,6 +27,7 @@ import me.mallows.kanade.playback.output.OutputRouter
 import me.mallows.kanade.playback.output.OutputSettings
 import android.os.Bundle
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import androidx.media3.common.AudioAttributes
@@ -78,6 +79,7 @@ class PlaybackService : MediaSessionService() {
   private var session: MediaSession? = null
   private lateinit var persistence: PlaybackPersistence
   private lateinit var sleepTimer: SleepTimer
+  private lateinit var queueClearer: QueueClearer
 
   override fun onCreate() {
     super.onCreate()
@@ -116,6 +118,7 @@ class PlaybackService : MediaSessionService() {
     persistence.attach(player)
     scope.launch { persistence.restore(player) }
     sleepTimer = SleepTimer(player, scope, fading::pause)
+    queueClearer = QueueClearer(player, fading)
     PlayCounter(playStatsDao, scope).attach(player)
     VideoArtwork(this, player, scope).attach()
     player.keepShuffleFromCurrent()
@@ -327,6 +330,8 @@ class PlaybackService : MediaSessionService() {
     ): MediaSession.ConnectionResult {
       val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
         .add(SleepCommand.command)
+        .add(QueueCommand.clear)
+        .add(QueueCommand.restore)
         .build()
       // どの接続元にも同じ操作を許す (Media3の既定は、信頼されていないアプリの操作を絞る)
       return MediaSession.ConnectionResult.AcceptedResultBuilder()
@@ -345,8 +350,14 @@ class PlaybackService : MediaSessionService() {
         sleepTimer.set(args.getInt(SleepCommand.ARG_MINUTES), args.getBoolean(SleepCommand.ARG_END_OF_TRACK))
         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
       }
+      when (customCommand.customAction) {
+        QueueCommand.CLEAR -> return scope.future { result(queueClearer.clear()) }
+        QueueCommand.RESTORE -> return Futures.immediateFuture(result(queueClearer.restore()))
+      }
       return super.onCustomCommand(session, controller, customCommand, args)
     }
+
+    private fun result(done: Boolean) = SessionResult(if (done) SessionResult.RESULT_SUCCESS else SessionError.ERROR_INVALID_STATE)
 
     override fun onPlaybackResumption(
       mediaSession: MediaSession,

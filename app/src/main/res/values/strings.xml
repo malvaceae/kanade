@@ -180,6 +180,8 @@
         <item quantity="other">%d曲をキューから外しました</item>
     </plurals>
     <string name="action_open_queue">再生キュー</string>
+    <string name="action_clear_queue">キューを消去</string>
+    <string name="message_cleared_queue">キューを消去しました</string>
 
     <string name="search_hint">曲・アーティスト・アルバム</string>
     <string name="search_no_results">見つかりませんでした</string>

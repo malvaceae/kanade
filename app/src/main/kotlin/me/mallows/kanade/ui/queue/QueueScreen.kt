@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import me.mallows.kanade.ui.common.LocalShowMessage
+import me.mallows.kanade.ui.common.LocalShowUndo
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -88,6 +91,7 @@ fun QueueScreen(
   val snackbar = LocalSnackbarHost.current
   val res = LocalResources.current
   val showMessage = LocalShowMessage.current
+  val showUndo = LocalShowUndo.current
   val excluded by viewModel.excluded.collectAsStateWithLifecycle()
   val haptic = LocalHapticFeedback.current
   val barActive = LocalBottomBarActive.current
@@ -176,7 +180,26 @@ fun QueueScreen(
       } else {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
           IconButton(onClick = onBack) { Icon(KanadeIcons.Back, contentDescription = stringResource(R.string.action_back)) }
-          Text(stringResource(R.string.queue_title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
+          Text(
+            stringResource(R.string.queue_title),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            modifier = Modifier.weight(1f),
+          )
+          Box {
+            var menuOpen by remember { mutableStateOf(false) }
+            IconButton(onClick = { menuOpen = true }) { Icon(KanadeIcons.More, contentDescription = stringResource(R.string.action_more)) }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+              DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_clear_queue)) },
+                onClick = {
+                  menuOpen = false
+                  val message = res.getString(R.string.message_cleared_queue)
+                  viewModel.clear { undo -> showUndo(message, undo) {} }
+                },
+                enabled = queue.current != null,
+              )
+            }
+          }
         }
       }
       LazyColumn(

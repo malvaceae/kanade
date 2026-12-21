@@ -1,6 +1,7 @@
 package me.mallows.kanade.playback
 
 import android.net.Uri
+import android.os.Bundle
 import android.os.SystemClock
 import android.view.SurfaceView
 import android.content.ComponentName
@@ -14,6 +15,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -310,6 +312,23 @@ class PlayerConnection @Inject constructor(
     removed.sortedBy { it.item.index }.forEach { r ->
       val request = if (r.mediaItem.isExternal) r.mediaItem else mediaItemRequest(r.item.mediaStoreId, r.item.queued)
       c.addMediaItem(r.item.index.coerceAtMost(c.mediaItemCount), request)
+    }
+  }
+
+  /** キューが空になると開いていた画面が閉じるので、画面のスコープではなくここで待ち、消せたら元に戻す処理を渡す */
+  fun clearQueue(onCleared: (undo: suspend () -> Unit) -> Unit) {
+    scope.launch {
+      val c = awaitController() ?: return@launch
+      val source = _source.value
+      if (c.sendCustomCommand(QueueCommand.clear, Bundle.EMPTY).await().resultCode != SessionResult.RESULT_SUCCESS) return@launch
+      _source.value = null
+      saveSource(null)
+      onCleared {
+        if (c.sendCustomCommand(QueueCommand.restore, Bundle.EMPTY).await().resultCode == SessionResult.RESULT_SUCCESS) {
+          _source.value = source
+          saveSource(source)
+        }
+      }
     }
   }
 

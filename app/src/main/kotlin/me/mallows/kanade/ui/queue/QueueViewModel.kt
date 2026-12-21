@@ -43,6 +43,8 @@ class QueueViewModel @Inject constructor(
   suspend fun moveToTop(selected: Set<Int>): Undo? = apply(IndexReorder.moveToTop(size, selected))
   suspend fun moveToBottom(selected: Set<Int>): Undo? = apply(IndexReorder.moveToBottom(size, selected))
 
+  fun clear(onCleared: (Undo) -> Unit) = connection.clearQueue(onCleared)
+
   suspend fun remove(selected: Set<Int>): Undo {
     val removed = connection.removeUpcoming(selected)
     return { connection.restoreUpcoming(removed) }
