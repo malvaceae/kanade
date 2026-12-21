@@ -278,7 +278,7 @@ fun QueueScreen(
         if (local.isEmpty()) {
           item(key = "empty") {
             Text(
-              stringResource(R.string.queue_empty),
+              stringResource(if (queue.current == null) R.string.queue_none else R.string.queue_empty),
               style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               modifier = Modifier.padding(24.dp),
